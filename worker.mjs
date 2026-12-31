@@ -1,12 +1,29 @@
 import { DurableObject } from "cloudflare:workers";
 import { seed, project, applyAction } from "./councilRules.mjs";
 
-// Each browser receives a separate, random Durable Object ID. No global writable
-// council dataset or local SQLite file is made available at the public address.
-const cookieName = "__Host-gp_demo";
-const lifetime = 86400;
-const json = (value, status = 200) =>
-  Response.json(value, { status, headers: { "Cache-Control": "no-store" } });
+const cookie = (name, value, age) =>
+  name +
+  "=" +
+  value +
+  "; Path=/; Max-Age=" +
+  age +
+  "; HttpOnly; Secure; SameSite=Lax";
+function token(request, name) {
+  return (
+    request.headers
+      .get("Cookie")
+      ?.split(/; */)
+      .find((v) => v.startsWith(name + "="))
+      ?.slice(name.length + 1) || ""
+  );
+}
+const staffCookie = "__Host-gp_staff",
+  visitorCookie = "__Host-gp_device";
+const json = (value, status = 200, headers = {}) =>
+  Response.json(value, {
+    status,
+    headers: { "Cache-Control": "no-store", ...headers },
+  });
 export class CouncilDemo extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -15,20 +32,99 @@ export class CouncilDemo extends DurableObject {
       "CREATE TABLE IF NOT EXISTS demo(id INTEGER PRIMARY KEY, content TEXT NOT NULL)",
     );
   }
+  webSocketClose(ws) {
+    ws.close(1000, "Closed");
+  }
+  webSocketError(ws) {
+    ws.close(1011, "Reconnect");
+  }
+  webSocketMessage(ws) {
+    ws.close(1008, "Read only");
+  }
+  // Only legacy, per-browser objects had expiry alarms.
   async alarm() {
     await this.ctx.storage.deleteAll();
   }
   async fetch(request) {
     const route = new URL(request.url).pathname.slice(5);
     const view = request.headers.get("x-gp-view");
+    const device = token(request, visitorCookie);
+    const staff = token(request, staffCookie);
+    const sql = (...args) => this.db.exec(...args).toArray();
+    sql(
+      "CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,expires INTEGER)",
+    );
+    sql(
+      "CREATE TABLE IF NOT EXISTS visitors(alias TEXT PRIMARY KEY,device TEXT)",
+    );
+    const owns = (alias) =>
+      !!(
+        device &&
+        alias &&
+        sql("SELECT 1 FROM visitors WHERE alias=? AND device=?", alias, device)
+          .length
+      );
+    if (
+      route === "stream" &&
+      request.headers.get("Upgrade")?.toLowerCase() === "websocket"
+    ) {
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server);
+      server.send("ready");
+      return new Response(null, { status: 101, webSocket: client });
+    }
+    if (route === "logout" && request.method === "POST") {
+      sql("DELETE FROM sessions WHERE token=?", staff);
+      return json({ ok: true }, 200, {
+        "Set-Cookie": cookie(staffCookie, "", 0),
+      });
+    }
+    if (route === "login" && request.method === "POST") {
+      const supplied = (await request.text()).trim();
+      const expected = this.env.OFFICE_KEY?.trim();
+      const bytes = new TextEncoder();
+      if (
+        !expected ||
+        !/^[a-f0-9]{64}$/.test(supplied) ||
+        expected.length !== 64 ||
+        !crypto.subtle.timingSafeEqual(
+          bytes.encode(expected),
+          bytes.encode(supplied),
+        )
+      )
+        return json({ error: "Invalid office key." }, 403);
+      const session = crypto.randomUUID();
+      sql("DELETE FROM sessions WHERE expires<=?", Date.now());
+      sql(
+        "INSERT INTO sessions VALUES(?,?)",
+        session,
+        Date.now() + 86400000 * 30,
+      );
+      return json({ ok: true }, 200, {
+        "Set-Cookie": cookie(staffCookie, session, 30 * 86400),
+      });
+    }
+    if (view === "office" || route === "commit") {
+      if (
+        !staff ||
+        !sql(
+          "SELECT 1 FROM sessions WHERE token=? AND expires>?",
+          staff,
+          Date.now(),
+        ).length
+      )
+        return json({ error: "Unlock the council office." }, 401);
+    }
     const read = () => {
       const stored = this.db
         .exec("SELECT content FROM demo WHERE id=1")
         .toArray()[0];
       return stored ? JSON.parse(stored.content) : seed();
     };
-    if (route === "state" && request.method === "GET")
-      return json(project(read(), view, request.headers.get("x-gp-alias")));
+    if (route === "state" && request.method === "GET") {
+      const alias = request.headers.get("x-gp-alias");
+      return json(project(read(), view, owns(alias) ? alias : ""));
+    }
     if (
       request.method !== "POST" ||
       request.headers.get("content-type") !== "application/json"
@@ -43,7 +139,46 @@ export class CouncilDemo extends DurableObject {
       const text = await request.text();
       if (text.length > 800000)
         return json({ error: "Demo request too large." }, 413);
-      const result = applyAction(read(), route, JSON.parse(text), view);
+      const body = JSON.parse(text);
+      const old = read();
+      if (route === "alias" || route === "enquiry") {
+        if (
+          route === "enquiry" &&
+          body.item &&
+          Object.values(body.item).some(
+            (v) => typeof v !== "string" || v.length > 500,
+          )
+        )
+          return json(
+            { error: "Please keep each field within 500 characters." },
+            400,
+          );
+        if (!device) return json({ error: "Allow cookies and reload." }, 401);
+        if (typeof body.owner !== "string" && body.owner != null)
+          return json({ error: "Invalid alias." }, 400);
+        if (
+          body.owner &&
+          !owns(body.owner) &&
+          (route !== "alias" ||
+            old.aliases.includes(body.owner) ||
+            old.tickets.some((t) => t.holder === body.owner))
+        )
+          return json(
+            {
+              error:
+                "Choose another visitor name. This one belongs to another browser.",
+            },
+            403,
+          );
+        if (
+          (old.inbox.length >= 150 && route === "enquiry") ||
+          (old.aliases.length >= 500 && route === "alias" && !owns(body.owner))
+        )
+          return json({ error: "Demo capacity reached." }, 429);
+      }
+      if (route === "commit" && body.reset)
+        return json({ error: "Reset is available in offline mode only." }, 403);
+      const result = applyAction(old, route, body, view);
       if (result.error) return json({ error: result.error }, result.code);
       if (!result.duplicate) {
         const content = JSON.stringify(result.data);
@@ -53,7 +188,13 @@ export class CouncilDemo extends DurableObject {
             413,
           );
         this.db.exec("INSERT OR REPLACE INTO demo VALUES(1,?)", content);
-        await this.ctx.storage.setAlarm(Date.now() + lifetime * 1000);
+        if (route === "alias")
+          sql("INSERT OR IGNORE INTO visitors VALUES(?,?)", body.owner, device);
+        for (const ws of this.ctx.getWebSockets()) {
+          try {
+            ws.send(String(result.data.revision));
+          } catch {}
+        }
       }
       return json({ ok: true });
     } catch {
@@ -64,25 +205,15 @@ export class CouncilDemo extends DurableObject {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    const token = request.headers
-      .get("Cookie")
-      ?.split(/;\s*/)
-      .find((c) => c.startsWith(cookieName + "="))
-      ?.slice(cookieName.length + 1);
-    let id;
-    if (token)
-      try {
-        id = env.DEMOS.idFromString(token);
-      } catch {}
     if (url.pathname.startsWith("/api/")) {
-      if (!id)
-        return json({ error: "Allow cookies and reload the demo." }, 401);
       if (
-        request.method !== "GET" &&
+        (request.method !== "GET" || request.headers.has("Upgrade")) &&
         request.headers.get("Origin") !== url.origin
       )
         return json({ error: "Same-origin requests only." }, 403);
-      return env.DEMOS.get(id).fetch(request);
+      return env.DEMOS.get(env.DEMOS.idFromName("shared-council-v1")).fetch(
+        request,
+      );
     }
     if (!/^\/(?:index\.html|(?:admin|web)(?:\/.*)?)?$/.test(url.pathname))
       return env.ASSETS.fetch(request);
@@ -93,18 +224,20 @@ export default {
       "<head>",
       '<head><meta name="gp-server" content="hosted">',
     );
-    id ??= env.DEMOS.newUniqueId();
+
     return new Response(html, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control": "private, no-store",
-        "Set-Cookie":
-          cookieName +
-          "=" +
-          id.toString() +
-          "; Path=/; Max-Age=" +
-          lifetime +
-          "; HttpOnly; Secure; SameSite=Lax",
+        ...(!token(request, visitorCookie)
+          ? {
+              "Set-Cookie": cookie(
+                visitorCookie,
+                crypto.randomUUID(),
+                31536000,
+              ),
+            }
+          : {}),
         "X-Robots-Tag": "noindex",
         "Referrer-Policy": "same-origin",
         "X-Frame-Options": "SAMEORIGIN",

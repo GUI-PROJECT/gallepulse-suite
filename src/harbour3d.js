@@ -304,7 +304,14 @@ export function mount(canvas, chart, inspect) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.position.z = chart ? 7.65 : 10.65;
-    camera.setViewOffset(w, h, chart ? 0 : -w * 0.235, 0, w, h);
+    camera.setViewOffset(
+      w,
+      h,
+      chart || canvas.closest("#officeBoot") ? 0 : -w * 0.235,
+      0,
+      w,
+      h,
+    );
     camera.updateProjectionMatrix();
     start();
   }

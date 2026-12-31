@@ -1882,7 +1882,7 @@ function Contact({ user }) {
         <p>
           Demo only. Use fictional details. Entries stay{" "}
           {hosted
-            ? "in this browser’s hosted demo for up to 24 hours after the last change"
+            ? "in the shared council inbox until removed by staff"
             : connectedMode
               ? "on the local council server"
               : "in this browser"}{" "}
@@ -1894,7 +1894,7 @@ function Contact({ user }) {
           <Check />
           <h2>
             {hosted
-              ? "Enquiry saved in this demo"
+              ? "Enquiry sent to the council office"
               : connectedMode
                 ? "Enquiry sent to the local office"
                 : "Enquiry saved locally"}
@@ -2404,6 +2404,44 @@ function VisitorSession() {
 }
 const adminRoute = new URL(routeURL()).pathname.startsWith("/admin");
 if (adminRoute) document.title = "GallePulse · Council office";
+const boot = document.getElementById("officeBoot");
+if (boot && adminRoute) {
+  let scene;
+  import("./harbour3d")
+    .then(({ mount }) => {
+      if (boot.isConnected) {
+        scene = mount(boot.querySelector("canvas"), null, () => {});
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+          scene?.rotate(0.75);
+      }
+    })
+    .catch(() => {});
+  const ready = new MutationObserver(() => {
+    if (
+      !document.querySelector(
+        "#root main, #root .staffLogin, #root .workspace, #root .staffEnd",
+      )
+    )
+      return;
+    ready.disconnect();
+    setTimeout(
+      () => {
+        boot.classList.add("leaving");
+        setTimeout(() => {
+          scene?.dispose();
+          boot.remove();
+        }, 550);
+      },
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : Math.max(0, 1500 - performance.now()),
+    );
+  });
+  ready.observe(document.getElementById("root"), {
+    subtree: true,
+    childList: true,
+  });
+}
 function Connection() {
   const online = useSyncExternalStore(watchServer, () => serverOnline);
   return online ? null : (
@@ -2439,10 +2477,63 @@ function renderApp() {
     </>,
   );
 }
+function Unlock() {
+  const [error, setError] = useState(""),
+    [busy, setBusy] = useState(false);
+  return (
+    <main className="keyGate">
+      <form
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const body = e.currentTarget.elements.key.value.trim();
+          setBusy(true);
+          try {
+            const r = await fetch("/api/login", { method: "POST", body });
+            if (!r.ok) throw Error("Check your office key and try again.");
+            sessionStorage.removeItem("gp.staff");
+            location.reload();
+          } catch (e) {
+            setError(e.message);
+            setBusy(false);
+          }
+        }}
+      >
+        <img src="/mark.svg" alt="" width="46" />
+        <p>GALLEPULSE · STAFF ACCESS</p>
+        <h1>Council office</h1>
+        <label>
+          Office key
+          <input
+            type="password"
+            name="key"
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        <button disabled={busy}>
+          {busy ? "Connecting…" : "Unlock office"}
+        </button>
+        {error && <p role="alert">{error}</p>}
+        <small>
+          Published changes are visible on all devices. Use fictional visitor
+          information only.
+        </small>
+      </form>
+    </main>
+  );
+}
+let locked = false;
+if (hosted && adminRoute)
+  window.addEventListener("office-locked", () => {
+    locked = true;
+    root.render(<Unlock />);
+  });
 if (connectedMode) {
   root.render(<p role="status">Connecting to the council office…</p>);
   connectCatalogue()
-    .then(renderApp)
+    .then(() => {
+      if (!locked) renderApp();
+    })
     .catch(() =>
       root.render(
         <main className="wrap sub">

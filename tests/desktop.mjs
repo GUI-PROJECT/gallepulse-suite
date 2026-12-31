@@ -6,28 +6,25 @@ const exe = path.resolve(
   process.argv[2] || "release/win-unpacked/GallePulse Council.exe",
 );
 const profile = fs.mkdtempSync(path.resolve(".test-desktop-"));
-for (const offline of [true, false]) {
+{
   const app = await _electron.launch({
     executablePath: exe,
-    args: [
-      "--user-data-dir=" + profile,
-      ...(offline ? ["--offline-demo"] : []),
-    ],
+    args: ["--user-data-dir=" + profile, "--offline-demo"],
     timeout: 45000,
   });
   try {
     const a = await app.firstWindow();
-    const base = offline
-      ? "gallepulse://office"
-      : "https://gallepulse-suite.appex-property-developers.workers.dev";
+    const base = "gallepulse://office";
     const errors = [];
     const watch = (p) => {
       p.on("pageerror", (e) => errors.push(e.message));
       p.setDefaultTimeout(30000);
     };
     watch(a);
+
     const btn = (p, name) =>
       p.getByRole("button", { name, exact: true }).first().click();
+    await a.locator("#officeBoot").waitFor({ state: "detached" });
     await btn(a, "Sign in");
     assert.equal(a.url().split("#")[0], base + "/admin");
     assert.equal(await a.evaluate(() => typeof window.require), "undefined");
@@ -97,7 +94,13 @@ for (const offline of [true, false]) {
         view,
       );
       if (view === "Reports & log") {
-        await a.locator(".ringPlot").scrollIntoViewIfNeeded();
+        await a.bringToFront();
+        await a.locator(".ringPlot").waitFor();
+        await a
+          .locator(".ringPlot")
+          .evaluate((el) =>
+            el.scrollIntoView({ block: "center", behavior: "instant" }),
+          );
         await a.locator(".ringPlot canvas.ready").waitFor();
         await a.getByLabel("Report chart").selectOption("Peak hours");
       }

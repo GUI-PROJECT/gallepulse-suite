@@ -77,13 +77,13 @@ export function Account({ user, switchUser, open, close, go }) {
       const salt = profile?.salt || crypto.randomUUID();
       const token = await pinToken(pin, salt);
       if (!active.current) return;
-      if (create) localStorage.setItem(key, JSON.stringify({ salt, token }));
-      else if (profile?.token !== token)
+      if (!create && profile?.token !== token)
         return fail("Check your visitor name and demo PIN.");
       if (connectedMode) await sendAction("alias", { owner: name });
+      if (create) localStorage.setItem(key, JSON.stringify({ salt, token }));
       switchUser(name);
-    } catch {
-      fail("Use the local server and allow browser storage for demo profiles.");
+    } catch (error) {
+      fail(error.message || "Allow browser storage for demo profiles.");
     } finally {
       setBusy(false);
     }

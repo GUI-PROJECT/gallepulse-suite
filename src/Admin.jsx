@@ -137,7 +137,7 @@ function Login({ signin }) {
         </button>
         <small>
           {hosted
-            ? "Browser-specific sandbox · Use fictional data only"
+            ? "Shared catalogue · Published edits go live on every device"
             : "Local prototype · No real credentials required"}
         </small>
         <a href={webHref("")}>
@@ -1005,6 +1005,13 @@ function Office() {
               try {
                 sessionStorage.removeItem("gp.staff");
               } catch {}
+              if (hosted) {
+                fetch("/api/logout", { method: "POST" })
+                  .then(() => location.reload())
+                  .catch(() =>
+                    alert("Reconnect and sign out again to lock this device."),
+                  );
+              }
               set(null);
               go("home");
               back(null);
@@ -1028,7 +1035,11 @@ function Office() {
           <b>Galle Municipal Council</b>
           <Tools {...props} links={links} />
           <span className="demoLabel">
-            {hosted ? "Private demo" : connectedMode ? "Local server" : "Demo"}
+            {hosted
+              ? "Shared catalogue"
+              : connectedMode
+                ? "Local server"
+                : "Demo"}
           </span>
           <div className="tools">
             <button

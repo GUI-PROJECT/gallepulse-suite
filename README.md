@@ -4,26 +4,28 @@
 
 ## Windows desktop app
 
-[Download the Windows x64 release](https://github.com/GUI-PROJECT/gallepulse-suite/releases/tag/desktop-v1.0.0). Choose Setup for a per-user installation or Portable to run without installing. Both include Electron and the offline website. The executables are unsigned. Compare the SHA-256 hash with the release checksums before use.
+[Download the Windows x64 release](https://github.com/GUI-PROJECT/gallepulse-suite/releases/tag/desktop-v1.1.0). Choose Setup for a per-user installation or Portable to run without installing. Both include Electron and the offline website. The executables are unsigned. Compare the SHA-256 hash with the release checksums before use.
 
-1. Open GallePulse Council with internet access. The title shows Hosted demo. Sign in with a fictional administrator.
-2. Select **Visitor site** in the office. This opens the live Cloudflare website in another Electron window using the same demo session. Keep the office open. A separate Chrome, Edge or phone session has its own records.
+1. Open GallePulse Council online. The title shows Shared catalogue. On a new device enter the private office key once and choose a sample staff role. Sign out to revoke this browser's office session. Otherwise access lasts up to 30 days.
+2. Open the hosted visitor site in any browser or on another device. The Visitor site shortcut is optional. Reload tabs from the previous version once.
 3. Publish a change and check the visitor window. Send a sample contact enquiry and check the Enquiries inbox. Allow a few seconds for cloud requests.
 4. For local use choose **GallePulse → Open offline demo** or launch the executable with `--offline-demo`. Save drafts before switching. Offline records stay in the desktop profile and never merge with cloud data. Portable mode still uses the Windows user profile. Close the app before moving between the portable and installed versions.
 
 ### Build and verify on Windows
 
-Use Node 24 and run `npm ci`, then `npm run desktop:build`. The release folder contains the NSIS installer, portable application and unpacked app. Run `npm run desktop:test` after building. The test creates a new profile and exercises both modes against fictional data. It needs internet and a visible WebGL-capable Windows session. Use `node tests/desktop.mjs "path to installed executable"` to check an installed copy. During development use `npm run build:cloud` followed by `npm run desktop`.
+Use Node 24 and run `npm ci`, then `npm run desktop:build`. The release folder contains the NSIS installer, portable application and unpacked app. Run `npm run desktop:test` after building. The test creates a new profile and exercises the offline catalogue. It needs a visible WebGL-capable Windows session. Use `node tests/desktop.mjs "path to installed executable"` to check an installed copy. During development use `npm run build:cloud` followed by `npm run desktop`.
 
 Hosted mode loads the deployed UI. A new release is needed to update the bundled offline UI or Electron shell. Keep the private GitHub release assets separate from source control.
 
 ## Hosted demonstration
 
-Open the council office first, sign in with a sample staff profile and open the visitor site in another tab of the same browser profile. Allow cookies. Publish an edit and give the visitor tab several seconds to update. Use fictional information only. Both pages are public and sign-in simulates an identity.
+Published content comes from one persistent SQLite-backed Cloudflare Durable Object. The Worker sends revision notifications over WebSockets. Clients fetch filtered state, reconnect and refresh on focus. A periodic refresh covers unavailable connections. Older per-browser catalogues were separate sandboxes and are not merged into public content. The hosted global reset is disabled.
 
-A Cloudflare Worker assigns each browser a separate SQLite-backed Durable Object. Server records expire 24 hours after the last write. Clearing cookies loses access. Browser-local preferences and saved items have separate lifetimes. Other devices and profiles have independent records. Use the local connected mode below for a shared classroom demo across two browser profiles on one computer.
+Use fictional information. Staff access requires the Cloudflare OFFICE_KEY secret. Keep the local copy under .local/office-key.txt out of source control and distribution. Individual staff roles remain simulated. Visitors cannot fetch staff data or publish. Visitor profiles and saved trips remain local. Tickets and replies are limited to the device cookie and claimed visitor alias. Clearing cookies can lose access to these records.
 
-To redeploy manually with the authorized Cloudflare account, run `npm ci`, `npm run build:cloud` and `npx wrangler@4.173.1 deploy`. GitHub pushes alone do not deploy. With Chrome installed, run `node tests/hosted.mjs` to verify publication, persistence, isolation and reset in temporary browser contexts.
+Deploy with an authorized account using `npm ci`, `npm run build:cloud` and `npx wrangler@4.173.1 deploy`. Provision OFFICE_KEY using `npx wrangler@4.173.1 secret put OFFICE_KEY` with a random 64-character lowercase hex key for a fresh deployment. GitHub pushes alone do not deploy.
+
+During a scheduled demo window only, use `node tests/hosted.mjs --live` with Chrome, Edge, the local office key and a built desktop app. This test briefly changes the live lighthouse name, restores it and leaves a handled fictional enquiry. Set GP_EXE to test an installed app.
 
 ## Offline preview
 

@@ -654,11 +654,11 @@ export function Reports() {
                   ? "The local server"
                   : "This browser"}{" "}
               keeps the last 200 staff actions.{" "}
-              {hosted &&
-                "Hosted records expire after 24 hours of inactivity. Use fictional information only."}{" "}
-              Reset demo restores the catalogue and removes new enquiries,
-              tickets, alerts and activity. Visitor profiles and saved trips
-              remain until cleared separately in Demo controls.
+              {hosted
+                ? "The shared catalogue persists across devices. Only use fictional data. "
+                : "Reset demo restores the catalogue and removes new enquiries, tickets, alerts and activity. "}{" "}
+              Visitor profiles and saved trips remain until cleared separately
+              in Demo controls.
             </p>
           </details>
         </section>

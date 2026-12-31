@@ -37,6 +37,10 @@ export async function fetchCatalogue() {
       cache: "no-store",
       signal: AbortSignal.timeout(7000),
     });
+    if (hosted && staffView && result.status === 401) {
+      window.dispatchEvent(new Event("office-locked"));
+      return;
+    }
     if (!result.ok) throw Error("Catalogue unavailable");
     const next = await result.json();
     if (request < received) return;
@@ -90,7 +94,45 @@ export async function sendAction(route, fields) {
 export async function connectCatalogue() {
   if (!connectedMode) return;
   await fetchCatalogue();
-  if (hosted) return;
+  if (!memory) return;
+  if (hosted) {
+    let socket,
+      retry,
+      failures = 0;
+    const connect = () => {
+      clearTimeout(retry);
+      if (socket && socket.readyState < 2) return;
+      try {
+        socket = new WebSocket("wss://" + location.host + "/api/stream");
+        socket.onmessage = ({ data }) => {
+          failures = 0;
+          if (data === "ready" || Number(data) > demo.revision) reconcile();
+        };
+        socket.onclose = () => {
+          retry = setTimeout(
+            connect,
+            Math.min(30000, 1500 * 2 ** Math.min(5, failures++)),
+          );
+        };
+      } catch {
+        retry = setTimeout(connect, 15000);
+      }
+    };
+    connect();
+    window.addEventListener("online", () => {
+      connect();
+      reconcile();
+    });
+    window.addEventListener("pageshow", connect);
+    setInterval(() => {
+      if (!document.hidden && (!serverOnline || socket?.readyState !== 1))
+        reconcile();
+    }, 8000);
+    setInterval(() => {
+      if (!document.hidden) reconcile();
+    }, 90000);
+    return;
+  }
   const stream = new EventSource("/api/stream");
   stream.onerror = () => online(false);
   stream.onmessage = (e) => {

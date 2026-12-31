@@ -64,7 +64,7 @@ function openWindow(base, route = "/admin") {
   win.on("page-title-updated", (event, title) => {
     event.preventDefault();
     win.setTitle(
-      title + (base === local ? " · Offline demo" : " · Hosted demo"),
+      title + (base === local ? " · Offline demo" : " · Shared catalogue"),
     );
   });
   const jump = (url) => {

@@ -3,7 +3,14 @@ import { confirmOffice } from "./officeConfirm";
 import { Risk } from "./Risk";
 import { QRCodeSVG } from "qrcode.react";
 import { Printer, ArrowRight } from "lucide-react";
-import { demo, places, byId, resetCatalog, connectedMode } from "./data";
+import {
+  demo,
+  places,
+  byId,
+  resetCatalog,
+  hosted,
+  connectedMode,
+} from "./data";
 import {
   checkInTicket,
   issueTicket,
@@ -616,25 +623,27 @@ export function Settings({ save }) {
               ))}
           </select>
         </label>
-        <button
-          className="danger"
-          onClick={async () => {
-            if (
-              await confirmOffice(
-                "Restore sample listings, tickets, alerts and enquiries in every local window? Unsaved edits will close.",
-                "Reset all windows",
-              )
-            ) {
-              try {
-                await resetCatalog(generation);
-              } catch (e) {
-                problem(e.message);
+        {!hosted && (
+          <button
+            className="danger"
+            onClick={async () => {
+              if (
+                await confirmOffice(
+                  "Restore sample listings, tickets, alerts and enquiries in every local window? Unsaved edits will close.",
+                  "Reset all windows",
+                )
+              ) {
+                try {
+                  await resetCatalog(generation);
+                } catch (e) {
+                  problem(e.message);
+                }
               }
-            }
-          }}
-        >
-          Reset demo
-        </button>
+            }}
+          >
+            Reset demo
+          </button>
+        )}
         <button
           className="danger"
           onClick={async () => {

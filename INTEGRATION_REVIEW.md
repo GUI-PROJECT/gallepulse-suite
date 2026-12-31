@@ -1,5 +1,11 @@
 # GallePulse integration review
 
+## Windows 1.1 and shared hosting
+
+The hosted site now uses one persistent catalogue, protected staff access and live updates. Tests from installed Electron to independent Chrome and Edge mobile emulation observed 1.78 and 1.64 seconds respectively in one run. Reconnect, reload, visitor enquiry handling, staff access restrictions and sign-out passed. The earlier browser isolation and reset observations below apply to the previous deployment only. See the README for current instructions.
+
+## Original review
+
 This review covers the visitor website and council office at initial suite commit fc5d68e. It supersedes the earlier individual audits for integration and deployment.
 
 ## Scope and decision
