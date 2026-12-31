@@ -1,0 +1,164 @@
+.office .postcard.harbour {
+  min-height: 224px;
+  position: relative;
+  align-items: center;
+  padding: 17px 20px;
+  cursor: default;
+}
+.office .postcard.harbour.hasScene::before {
+  background:
+    radial-gradient(ellipse at 82% 55%, #ffdb92 0%, transparent 32%),
+    linear-gradient(160deg, #456577, #ee9870 46%, #fcd199 58%, #1d5059 75%);
+  transform: none;
+}
+[data-theme="dark"] .office .postcard.harbour.hasScene::before {
+  background:
+    radial-gradient(ellipse at 74% 59%, #ac7864, transparent 42%),
+    linear-gradient(#041528, #275060 58%, #17343c);
+}
+.office .postcard.harbour::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #031e2ae8, #04232f90 35%, transparent 69%);
+}
+.office .harbour canvas,
+.office .ringPlot canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  touch-action: pan-y;
+  transition: opacity 0.38s ease;
+}
+.office .harbour canvas {
+  cursor: grab;
+}
+.office .harbour canvas:active {
+  cursor: grabbing;
+}
+.office .harbour canvas.ready,
+.office .ringPlot canvas.ready {
+  opacity: 1;
+}
+.office .harbourInfo {
+  display: grid;
+  gap: 6px;
+  z-index: 1;
+  pointer-events: none;
+  color: white;
+}
+.office .harbour .harbourClock {
+  width: 55px;
+  margin-bottom: 5px;
+}
+.office .harbour .eyeline {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+}
+.office .harbour h3 {
+  font-size: 40px;
+  line-height: 1;
+  margin: 0;
+}
+.office .harbour h3 i {
+  font-size: 20px;
+}
+.office .harbourControls {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+  width: fit-content;
+  margin-top: 4px;
+}
+.office .harbourControls button {
+  width: 44px;
+  padding: 0;
+  color: #fff9ee;
+  background: #ffffff12;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  backdrop-filter: blur(8px);
+}
+.office .harbourControls button:hover {
+  background: #ffffff32;
+}
+.office .harbourControls button:focus-visible {
+  outline-color: #ffe3b4;
+}
+.office .series > .ringPlot {
+  position: relative;
+  height: 190px;
+  margin: 0;
+  isolation: isolate;
+}
+.office .ringPlot span {
+  position: absolute;
+  left: 50%;
+  top: 44%;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+  pointer-events: none;
+  text-align: center;
+}
+.office .ringPlot span b {
+  display: block;
+  font-size: 18px;
+}
+.office .series .reportKey {
+  transition: translate 0.22s var(--glide);
+  cursor: default;
+}
+.office .series .reportKey.selected,
+.office .series .reportKey:hover {
+  translate: 4px 0;
+}
+.office .series .reportKey:nth-child(2) i {
+  background: #218d8c;
+}
+.office .series .reportKey:nth-child(3) i {
+  background: #e99262;
+}
+.office .series .reportKey:nth-child(4) i {
+  background: #e9bc68;
+}
+@media (prefers-reduced-motion: reduce) {
+  .office .harbourControls button:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .office .desk .manager tbody tr:focus-within .listName img {
+    transform: perspective(450px) rotateY(-7deg) scale(1.06);
+  }
+  .office .desk .manager tbody tr {
+    transition: background 0.19s var(--glide);
+  }
+  .office .desk .line,
+  .office .tools button,
+  .office .desk .between button {
+    transition:
+      background 0.2s,
+      transform 0.25s var(--glide),
+      box-shadow 0.25s;
+  }
+  .office .desk .line:hover {
+    transform: translateX(2px);
+  }
+  .office .desk .tools button:active {
+    transform: perspective(650px) translateZ(-14px);
+  }
+  .office .desk details[open] > .month,
+  .office .desk .panelBody,
+  .office .desk .tableArea tbody tr:nth-child(-n + 5) {
+    animation: officeAppear 0.23s var(--glide) backwards;
+  }
+  @keyframes officeAppear {
+    from {
+      opacity: 0.35;
+      translate: 0 5px;
+    }
+  }
+}

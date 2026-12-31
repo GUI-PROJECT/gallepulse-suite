@@ -1,0 +1,250 @@
+/* A native scroll runway keeps the film and its caption together. */
+.storyRail::after {
+  content: "";
+  display: block;
+  height: var(--distance, 0px);
+}
+.storyRail.pinned .spotlight {
+  position: sticky;
+  top: var(--inset);
+}
+.storyRail .spotlight {
+  --wash: #15454a;
+  background:
+    linear-gradient(112deg, #092128 35%, transparent 135%), var(--wash);
+  isolation: isolate;
+  box-shadow:
+    0 24px 60px -34px #05191ec9,
+    inset 0 0 0 1px #e4d6b724;
+  animation: none;
+  touch-action: pan-y pinch-zoom;
+}
+.storyRail [data-pick="1"] {
+  --wash: #1b5859;
+}
+.storyRail [data-pick="2"] {
+  --wash: #584338;
+}
+.storyRail .featurePhoto {
+  perspective: 1250px;
+  background: #081f25;
+}
+.storyFrame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  backface-visibility: hidden;
+  transform-origin: center center -16vw;
+  transform: rotateX(calc(var(--offset) * -38deg))
+    translateY(calc(var(--offset) * 23%));
+}
+.storyFrame[aria-hidden="true"],
+.storyStack [aria-hidden="true"] {
+  pointer-events: none;
+  opacity: 0;
+}
+.storyFrame[aria-hidden="false"] {
+  z-index: 2;
+}
+.storyFrame :is(img, video) {
+  transform: scale(1.015);
+}
+.storyFrame[aria-hidden="true"] :is(img, video) {
+  transform: scale(1.16);
+}
+.storyRail .featureText {
+  animation: none;
+  position: relative;
+}
+.storyStack {
+  display: grid;
+  perspective: 950px;
+}
+.storyStack .story {
+  grid-area: 1/1;
+  transform: translate3d(0, calc(14% * var(--offset)), 0)
+    rotateX(calc(-16deg * var(--offset)));
+  transform-origin: 50% 50% -60px;
+}
+.storyStack .story[aria-hidden="true"]::after {
+  content: "";
+  display: block;
+  height: 88px;
+}
+.storyRail .storyNav {
+  position: relative;
+  gap: 0;
+  width: min(100%, 220px);
+  border-top: 1px solid #eaddc650;
+}
+.storyRail .storyNav button {
+  width: 33.333%;
+  border: 0;
+  font-variant-numeric: tabular-nums;
+}
+.storyNav::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  height: 3px;
+  width: 33.333%;
+  background: var(--gold);
+  transform: translateX(calc(var(--pick) * 100%));
+}
+.storyRail.pinned .spotlight::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 3;
+  height: 2px;
+  background: linear-gradient(90deg, #e28a67, #ffdc9c);
+  transform-origin: left;
+  transform: scaleX(var(--reading, 0));
+}
+@media (max-width: 820px) {
+  .storyRail .featurePhoto {
+    aspect-ratio: auto;
+    height: clamp(155px, 29svh, 345px);
+  }
+  .storyRail .featureText {
+    padding: clamp(18px, 5vw, 30px);
+  }
+  .storyStack h2 {
+    margin: 14px 0 10px;
+    font-size: clamp(32px, 8.8vw, 48px);
+    line-height: 1.04;
+  }
+  .storyStack p {
+    line-height: 1.55;
+    max-width: 54ch;
+  }
+  .storyStack a {
+    margin: 8px 0 12px;
+  }
+  .storyStack .story[aria-hidden="true"]::after {
+    height: 64px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .storyRail .spotlight {
+    transition: background-color 0.8s;
+  }
+  .storyFrame,
+  .storyStack .story {
+    transition:
+      transform 0.94s cubic-bezier(0.18, 0.76, 0.18, 1),
+      opacity 0.58s ease;
+  }
+  .storyFrame :is(img, video) {
+    transition: transform 1.35s cubic-bezier(0.16, 0.75, 0.22, 1);
+  }
+  .storyStack .story[aria-hidden="true"] {
+    transition-duration: 0.6s, 0.21s;
+  }
+  .storyStack .story[aria-hidden="false"] {
+    transition-delay: 0.08s, 0.16s;
+  }
+  .storyNav::after {
+    transition: transform 0.72s cubic-bezier(0.18, 0.76, 0.18, 1);
+  }
+}
+/* A quarter turn moves all four photographs around the same tilted orbit. */
+@property --pull {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --turn {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@property --entry {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+@supports (width: calc(1px * cos(1rad))) {
+  .discover .categories {
+    --radius: 44%;
+    --span: clamp(240px, 25vw, 450px);
+    --pull: 0;
+    isolation: isolate;
+  }
+  .discover .categories .depthSlot[data-order] {
+    --angle: calc(
+      (var(--slot) - var(--turn) + var(--pull) * 1.55 + var(--entry) * 1.45) *
+        90deg
+    );
+    --side: sin(var(--angle));
+    --back: calc(1 - cos(var(--angle)));
+    transform: translate3d(
+        calc(var(--side) * var(--radius)),
+        calc(var(--back) * 9% - var(--side) * 5% + var(--entry) * 29%),
+        calc((var(--back) + var(--entry) * 0.9) * var(--span) * -1)
+      )
+      rotateY(calc(var(--side) * -39deg))
+      rotateX(calc(var(--entry) * -18deg + var(--back) * 3deg))
+      rotateZ(calc(var(--side) * 4deg - var(--entry) * 8deg));
+    z-index: calc(100 - 40 * var(--back));
+    filter: brightness(calc(1 - var(--back) * 0.31));
+    transition: none;
+  }
+
+  .discover .categories.dragging .depthSlot[data-order="0"] {
+    transition: none;
+  }
+  .discover .directory {
+    position: relative;
+    z-index: 7;
+  }
+  .discover .deckNav {
+    z-index: 8;
+  }
+  @media (max-width: 760px) {
+    .discover .categories {
+      --radius: 32%;
+      --span: 210px;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .discover .categories {
+      transition:
+        --turn 0.97s cubic-bezier(0.22, 0.72, 0.18, 1),
+        --pull 0.97s cubic-bezier(0.22, 0.72, 0.18, 1);
+    }
+    .discover .categories.dragging {
+      transition: none;
+    }
+    @supports (animation-timeline: view()) {
+      .discover .discoveryLayout .categories {
+        animation: orbitArrival linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 96%;
+      }
+      @keyframes orbitArrival {
+        from {
+          --entry: 1;
+          opacity: 0.32;
+        }
+        65% {
+          --entry: 0.11;
+          opacity: 1;
+        }
+        to {
+          --entry: 0;
+          opacity: 1;
+        }
+      }
+    }
+  }
+}
+
+.storyStack .story a svg {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  stroke: currentColor;
+}

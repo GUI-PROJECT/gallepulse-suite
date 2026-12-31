@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#103e40" />
+    <script>
+      let mode = matchMedia("(prefers-color-scheme: dark)").matches
+        ? "dark"
+        : "light";
+      try {
+        const saved = localStorage.getItem("gallepulse.theme");
+        if (saved === "dark" || saved === "light") mode = saved;
+      } catch {}
+      document.documentElement.dataset.theme = mode;
+    </script>
+    <title>GallePulse — Discover Galle, Sri Lanka</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="preload" href="/lighthouse-study.jpg" as="image" />
+  </head>
+  <body>
+    <div id="root"><div aria-hidden="true" style="position:fixed;inset:0;background:radial-gradient(ellipse at 20% 80%,#14575c,#062e37 50%,#031723)"></div></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>

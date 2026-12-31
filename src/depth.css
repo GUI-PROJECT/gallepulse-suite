@@ -1,0 +1,278 @@
+/* Stable hit target outside the rotated card. Only the photo clips its contents. */
+.depthSlot {
+  position: relative;
+  min-width: 0;
+  --depth: 0;
+  --shine: 50% 50%;
+}
+.depthSlot:is([data-near], :focus-within) {
+  z-index: 3;
+}
+.depthSlot :is(.category, .card),
+.sub .depthSlot .card {
+  display: block;
+  isolation: auto;
+  transform-style: preserve-3d;
+  border-radius: 21px;
+  overflow: visible;
+  container-type: normal;
+  animation: none;
+  transform: var(--pose, none);
+  transition: none;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
+  box-shadow:
+    var(--shade, 0 6px 19px -12px #091f2952),
+    0 2px 0 var(--line),
+    0 4px 0 color-mix(in srgb, var(--line) 72%, transparent);
+}
+.depthSlot .category {
+  aspect-ratio: 0.94;
+  background: #0e343b;
+  border: 0;
+  box-shadow:
+    var(--shade, 0 10px 25px -14px #031f29aa),
+    0 2px 0 #37585b,
+    0 4px 0 #0c2f34;
+}
+.depthSlot .category:before,
+.depthSlot .category:after,
+.depthSlot .cardimg:before {
+  display: none;
+}
+.depthSlot .category .categoryIcon,
+.depthSlot .catlabel,
+.depthSlot .cardimg .kind,
+.depthSlot .card .save {
+  transform: var(--float, translateZ(3px));
+  transition:
+    background 0.3s,
+    color 0.3s;
+}
+.depthSlot .category .categoryIcon {
+  background: linear-gradient(140deg, #ffffff38, #081e2866), #11262e50;
+  box-shadow:
+    inset 0 1px 4px #fff4,
+    0 5px 14px #001d2b36;
+}
+.depthSlot .catlabel {
+  text-shadow: 0 3px 12px #03172199;
+}
+.depthSlot .catlabel h3 {
+  font-size: clamp(27px, 2.45vw, 41px);
+}
+.depthSlot .catlabel svg {
+  flex-shrink: 0;
+}
+.depthPhoto,
+.depthPhoto:after,
+.depthLens {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.depthPhoto {
+  background: #15393e;
+  overflow: hidden;
+  transform: translateZ(0);
+}
+.depthPhoto:after {
+  content: "";
+  box-shadow:
+    inset 0 1px 2px #ffffff78,
+    inset 0 0 0 1px #fff2;
+  background:
+    radial-gradient(
+      ellipse 63% 55% at var(--shine),
+      rgb(255 240 208 / calc(0.24 * var(--depth))),
+      transparent
+    ),
+    var(--veil, linear-gradient(transparent, transparent));
+}
+.category .depthPhoto {
+  --veil: linear-gradient(
+    180deg,
+    #081d2526,
+    transparent 38%,
+    #071e2636 54%,
+    #05191ff2
+  );
+}
+.depthSlot .depthPhoto .photo,
+.depthSlot:hover .depthPhoto .photo {
+  transform: var(--drift, none);
+  transition: none;
+}
+.depthPhoto .photo-32 {
+  object-position: 83% 48%;
+}
+.depthPhoto .photo-54 {
+  object-position: 80% 50%;
+}
+.depthPhoto .photo-66 {
+  object-position: 50% 50%;
+}
+.depthSlot .card,
+.sub .depthSlot .card {
+  padding: 9px;
+  height: 100%;
+}
+.depthSlot .card > a {
+  transform-style: preserve-3d;
+  height: 100%;
+  border-radius: 14px;
+}
+.depthSlot .cardimg {
+  overflow: visible;
+  container-type: normal;
+  transform-style: preserve-3d;
+  transform: none;
+  box-shadow: none;
+}
+.depthSlot .card .meta,
+.depthSlot .card .facts,
+.depthSlot .card h3 {
+  margin-inline: 7px;
+  transform: translateZ(calc(var(--depth) * 16px));
+}
+.depthSlot .card h3 {
+  font-size: clamp(17px, 1.4vw, 21px);
+}
+.depthSlot .card .facts {
+  padding-bottom: 7px;
+  font-size: 12px;
+}
+.depthSlot .card .save {
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+  box-shadow: 0 4px 16px #031a2333;
+}
+.depthSlot .card .kind {
+  border: 1px solid #fff4;
+  backdrop-filter: blur(8px);
+}
+.depthSlot .card .meta {
+  margin-top: 16px;
+}
+.depthSlot .card .save:hover {
+  color: var(--clay);
+}
+@media (max-width: 1023px), (max-height: 900px) {
+  .sub .depthSlot .card .save {
+    top: 8px;
+    right: 9px;
+  }
+  .sub .depthSlot .card .meta {
+    margin-top: 6px;
+  }
+  .sub .depthSlot .card .facts {
+    padding: 0;
+  }
+  .sub .depthSlot .cardimg {
+    margin-top: auto;
+  }
+  .sub .depthSlot .card .facts {
+    margin-bottom: 13px;
+  }
+}
+@media (max-width: 1023px) {
+  .depthSlot .category {
+    aspect-ratio: 1.24;
+  }
+}
+@media (max-width: 639px) {
+  .depthSlot .category {
+    aspect-ratio: 0.79;
+    border-radius: 16px;
+  }
+  .depthSlot .catlabel {
+    left: 12px;
+    right: 7px;
+    bottom: 16px;
+  }
+  .depthSlot .catlabel h3 {
+    font-size: clamp(21px, 6.1vw, 29px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .depthSlot:not([data-near]) :is(.category, .card):focus-within {
+    transform: perspective(960px) translateZ(16px) rotateX(2deg);
+  }
+  .depthSlot :is(.category, .card):focus-within {
+    outline: 3px solid var(--clay);
+    outline-offset: 4px;
+  }
+  .depthSlot:has(:focus:not(:focus-visible)) :is(.category, .card) {
+    outline: none;
+  }
+  @supports (animation-timeline: view()) {
+    .section .depthSlot {
+      animation: comeForward linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 66%;
+    }
+    @keyframes comeForward {
+      from {
+        opacity: 0.52;
+        transform: perspective(980px) translate3d(0, 16px, -120px)
+          rotateX(15deg);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  }
+  .diving::view-transition-group(destination) {
+    animation-duration: 0.8s;
+    animation-timing-function: cubic-bezier(0.22, 0.68, 0.17, 1);
+  }
+  .diving::view-transition-old(root) {
+    animation: departGrid 0.55s ease-in both;
+  }
+  .diving::view-transition-new(root) {
+    animation: arriveGrid 0.65s 0.2s var(--spring) both;
+  }
+  .diving::view-transition-group(portal) {
+    z-index: 4;
+    animation-duration: 0.85s;
+    overflow: visible;
+  }
+  .diving::view-transition-old(portal) {
+    animation: throughCard 0.82s cubic-bezier(0.4, 0, 0.2, 1) both;
+    object-fit: cover;
+    border-radius: 20px;
+  }
+  @keyframes throughCard {
+    0% {
+      opacity: 1;
+      transform: perspective(900px) translateZ(0);
+    }
+    60% {
+      opacity: 1;
+      filter: blur(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translate3d(var(--dive-x), var(--dive-y), 0) perspective(900px)
+        translateZ(748px);
+      filter: blur(3px);
+    }
+  }
+  @keyframes departGrid {
+    to {
+      opacity: 0;
+      transform: scale(1.14);
+    }
+  }
+  @keyframes arriveGrid {
+    from {
+      opacity: 0;
+      transform: perspective(1000px) translateZ(-85px);
+    }
+  }
+}

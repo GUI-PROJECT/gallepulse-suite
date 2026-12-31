@@ -1,0 +1,246 @@
+.tideIntro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  color: #fff9eb;
+  background: radial-gradient(
+    ellipse at 20% 80%,
+    #14575c,
+    #062e37 50%,
+    #031723
+  );
+}
+.tideSurface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.tideIntro.rendered.depart {
+  background: transparent;
+}
+.tideIntro:not(.rendered).depart {
+  animation: tideOut 0.8s both;
+}
+.tideIntro.depart {
+  pointer-events: none;
+}
+.tideTitle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: tideIn 0.95s var(--spring) both;
+}
+.tideTitle img {
+  width: clamp(44px, 4.5vw, 68px);
+  margin-bottom: 18px;
+}
+.tideTitle div {
+  font: 400 clamp(76px, 9vw, 146px)/1 var(--display);
+  letter-spacing: -0.038em;
+}
+.tideTitle em {
+  color: #ffd9a0;
+}
+.tideTitle > span {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.36em;
+  margin: 21px 0 34px;
+}
+.tideTitle i {
+  width: 132px;
+  height: 1px;
+  background: #ffffff38;
+  position: relative;
+}
+.tideTitle i:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffdaa0;
+  box-shadow: 0 0 10px #ffd69c99;
+  transform-origin: left;
+  animation: fillTide 1.65s both;
+}
+.tideIntro button {
+  position: absolute;
+  right: 5vw;
+  bottom: 4vh;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid #fff5;
+  border-radius: 50px;
+  font-size: 13px;
+  background: #051d2440;
+  backdrop-filter: blur(10px);
+}
+.tideIntro button span {
+  margin-left: 10px;
+}
+.tideIntro.depart :is(.tideTitle, button) {
+  animation: tideOut 0.46s both;
+}
+.arriving
+  :is(.intro > *, .hero .intro em, .controls, .hero .track span, .down svg) {
+  animation-play-state: paused !important;
+}
+@keyframes tideOut {
+  to {
+    opacity: 0;
+    translate: 0 -20px;
+    filter: blur(6px);
+  }
+}
+@keyframes tideIn {
+  from {
+    opacity: 0;
+    translate: 0 18px;
+    filter: blur(10px);
+  }
+}
+@keyframes fillTide {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tideIntro,
+  .tideSurface {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flowing:is(
+    .save,
+    .mode,
+    .saved,
+    .tabs button,
+    .storyNav button,
+    .stop button,
+    .playScene,
+    .textlink,
+    .back,
+    nav > a,
+    .explorer > button,
+    .suggest a,
+    .circle
+  ) {
+    transform: var(--tilt, none);
+    transition:
+      transform 120ms linear,
+      background-color 0.4s,
+      color 0.35s;
+  }
+  .flowing:is(.pill, .category, .cardimg, .circle) {
+    transition-duration: 0.13s, 0.38s, 0.38s;
+  }
+  .category::before,
+  .cardimg::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(
+      ellipse 66% 53% at var(--glow-x, 50%) var(--glow-y, 50%),
+      #ffe6c13b,
+      transparent
+    );
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .category.flowing::before,
+  .cardimg.flowing::before {
+    opacity: 1;
+  }
+  .flowing:is(.pill, .controls .circle)::before {
+    background:
+      radial-gradient(
+        ellipse 60% 110% at var(--glow-x, 50%) var(--glow-y, 50%),
+        #fff3,
+        transparent
+      ),
+      linear-gradient(165deg, #fff3, transparent 48%);
+    box-shadow:
+      inset 0 1px 2px #fff9,
+      inset 0 -2px 4px #fff3;
+  }
+  .hero .intro .search:focus-within {
+    animation: softSettle 0.52s var(--spring);
+  }
+  @keyframes softSettle {
+    0% {
+      scale: 1;
+    }
+    35% {
+      scale: 1.013 0.965;
+    }
+    68% {
+      scale: 0.998 1.013;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  .enter:has(.sub) {
+    animation: incomingTide 0.62s cubic-bezier(0.18, 0.73, 0.3, 1) both;
+  }
+  @keyframes incomingTide {
+    from {
+      opacity: 0.1;
+      translate: 0 14px;
+      clip-path: ellipse(62% 15vh at 42% 0);
+    }
+    to {
+      opacity: 1;
+      translate: 0;
+      clip-path: ellipse(180% 140% at 50% 0);
+    }
+  }
+}
+@property --tide-radius {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 160%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (mask-image: radial-gradient(black, transparent)) {
+    .scenery .reel {
+      transition: opacity 1.45s 0.1s;
+    }
+    .scenery .reel.current {
+      z-index: 1;
+      transition: opacity 0.65s;
+    }
+    .scenery.switched .reel.current {
+      mask-image: radial-gradient(
+        ellipse at 68% 52%,
+        #000 var(--tide-radius),
+        transparent calc(var(--tide-radius) + 29%)
+      );
+      animation: sceneTide 1.35s cubic-bezier(0.18, 0.52, 0.29, 1);
+    }
+    .scenery .tideSurface {
+      z-index: 2;
+    }
+    .hero .scenery:after {
+      z-index: 3;
+    }
+    @keyframes sceneTide {
+      from {
+        --tide-radius: 0%;
+      }
+      to {
+        --tide-radius: 119%;
+      }
+    }
+  }
+}

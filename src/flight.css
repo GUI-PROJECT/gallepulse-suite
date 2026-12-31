@@ -1,0 +1,321 @@
+.survey {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f7deae;
+  background: radial-gradient(ellipse at center, #0b3740ed, #041b23f7);
+  pointer-events: none;
+}
+.survey:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#8cd8cc14 1px, transparent 1px),
+    linear-gradient(90deg, #8cd8cc14 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse, #000, transparent 85%);
+}
+.survey svg {
+  position: relative;
+  width: min(96vw, 104svh);
+  max-height: 76svh;
+  overflow: visible;
+}
+.survey output {
+  position: absolute;
+  right: 6.5%;
+  top: 7%;
+  font: 14px monospace;
+  letter-spacing: 0.12em;
+}
+.datum {
+  stroke: #92dcd6;
+  opacity: 0.45;
+  stroke-width: 0.8;
+  animation: register 1.5s both;
+}
+.datum circle {
+  transform-origin: 340px 254px;
+  animation: calibrate 2.3s cubic-bezier(0.2, 0.66, 0.3, 1) both;
+}
+.draught path,
+.palms path {
+  stroke-dasharray: 1000;
+  animation: trace 1.65s cubic-bezier(0.5, 0.25, 0.19, 1) both;
+}
+.palms {
+  stroke-width: 0.94;
+  stroke: #a5d4cb;
+}
+.palms path {
+  animation-delay: 0.24s;
+}
+.signal {
+  stroke: #fb8168;
+  animation: scanBreak 2.17s steps(1) both;
+}
+.notations {
+  font: 11px monospace;
+  letter-spacing: 0.16em;
+  animation: register 0.65s 1s both;
+}
+.lens {
+  filter: drop-shadow(0 0 9px #ffb950);
+  animation: register 0.65s 1.18s both;
+}
+.depart .survey {
+  animation: sailOut 0.65s var(--spring) forwards;
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1000;
+    fill-opacity: 0;
+  }
+  to {
+    stroke-dashoffset: 0;
+    fill-opacity: 1;
+  }
+}
+@keyframes register {
+  from {
+    opacity: 0;
+  }
+  37% {
+    opacity: 0.3;
+  }
+  42% {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes calibrate {
+  from {
+    rotate: -45deg;
+    scale: 0.65;
+  }
+  to {
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+@keyframes scanBreak {
+  0%,
+  37%,
+  45%,
+  71%,
+  78%,
+  100% {
+    opacity: 0;
+  }
+  38%,
+  72% {
+    opacity: 0.92;
+    clip-path: inset(20% 0 69%);
+    translate: 8px 0;
+  }
+  41%,
+  74% {
+    opacity: 0.75;
+    clip-path: inset(58% 0 34%);
+    translate: -19px 0;
+  }
+  43%,
+  76% {
+    opacity: 1;
+    clip-path: inset(36% 0 60%);
+    translate: 2px 0;
+  }
+}
+.discover .oceanLines {
+  opacity: 0.29;
+}
+.discover .spiralGuide {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 71%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, #000 22% 78%, transparent);
+}
+.discover .discoveryLayout {
+  min-height: clamp(566px, calc(100svh - 88px), 1000px);
+  padding-block: 48px 80px;
+}
+.discover .discoveryLayout .categories {
+  aspect-ratio: 1.28;
+  max-height: clamp(444px, calc(100svh - 216px), 790px);
+  perspective: 1300px;
+}
+.discover .categories .depthSlot {
+  width: 62%;
+  left: 19%;
+  height: 54%;
+  top: 23%;
+}
+.discover .depthSlot .category {
+  border-radius: 16px;
+  border-color: #f7dfa98c;
+}
+.discover .depthSlot .catlabel h3 {
+  font-size: clamp(36px, 4vw, 68px);
+}
+.discover .deckNav {
+  left: 65%;
+  translate: -50% 0;
+  bottom: 18px;
+}
+@supports (width: mod(3px, 2px)) {
+  .discover .categories .depthSlot[data-order] {
+    --level: calc(
+      mod(
+          var(--slot) - var(--turn) + var(--pull) * 1.55 + var(--entry) * 1.45 +
+            2,
+          4
+        ) -
+        2
+    );
+    --angle: calc(var(--level) * 90deg);
+    --distanceZ: calc(1 - cos(var(--angle)));
+    --rise: 68%;
+    --run: 48%;
+    transform: translate3d(
+        calc(sin(var(--angle)) * var(--run)),
+        calc(var(--level) * var(--rise)),
+        calc(var(--distanceZ) * -380px)
+      )
+      rotateY(calc(sin(var(--angle)) * -41deg)) rotateX(-9deg)
+      rotateZ(calc(sin(var(--angle)) * -6deg));
+    opacity: clamp(0, calc(3.4 - abs(var(--level)) * 2), 1);
+    pointer-events: auto;
+    filter: brightness(calc(1 - var(--distanceZ) * 0.23));
+  }
+  .discover .categories .depthSlot[data-order="2"] {
+    pointer-events: none;
+  }
+}
+@media (max-width: 1000px) {
+  .discover .categories .depthSlot {
+    width: 70%;
+    left: 15%;
+    height: 49%;
+    top: 25.5%;
+  }
+  .discover .categories .depthSlot[data-order] {
+    --run: 35%;
+    --rise: 80%;
+  }
+}
+@media (max-width: 760px) {
+  .discover .discoveryLayout {
+    min-height: 0;
+    padding: 32px 0 18px;
+    gap: 14px;
+  }
+  .discover .spiralGuide {
+    inset: auto -10% 7% auto;
+    width: 120%;
+    height: 70%;
+  }
+  .discover .discoveryLayout .categories {
+    height: clamp(340px, calc(100svh - 320px), 580px);
+    aspect-ratio: auto;
+    margin: 0;
+  }
+  .discover .categories .depthSlot {
+    height: 46%;
+    top: 27%;
+    width: 82%;
+    left: 9%;
+  }
+  .discover .categories .depthSlot[data-order] {
+    --rise: 88%;
+    --run: 27%;
+  }
+  .discover .deckNav {
+    translate: none;
+  }
+  .discover .depthSlot .catlabel h3 {
+    font-size: clamp(28px, 8vw, 42px);
+  }
+  .survey svg {
+    translate: 0 -6svh;
+    width: 98vw;
+  }
+  .survey {
+    overflow: clip;
+  }
+}
+.fortWindow {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.36;
+  border: 1px solid #f4e1b655;
+  border-radius: 18px;
+  box-shadow: 0 24px 52px -26px #000a;
+}
+.fortWindow video,
+.fortWindow img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fortWindow img {
+  opacity: 0;
+  scale: 1.06;
+}
+[data-view="1"] .fortWindow img {
+  opacity: 1;
+  scale: 1;
+}
+.modelStage .modelHint {
+  min-height: 46px;
+  justify-content: space-between;
+  gap: 8px;
+}
+.harbour .modelStage .modelHint button {
+  display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fortWindow img {
+    transition:
+      opacity 0.65s,
+      scale 1.1s var(--spring);
+  }
+}
+@media (max-width: 760px) {
+  .modelStage .modelHint span {
+    font-size: 9px;
+    letter-spacing: 0.09em;
+  }
+}
+
+.stairRail {
+  margin-bottom: clamp(38px, 6vw, 95px);
+}
+.stairRail .discover {
+  position: sticky;
+  top: var(--top, 0);
+  margin-bottom: 0;
+}
+.stairRail::after {
+  display: block;
+  content: "";
+  height: var(--travel, 0px);
+}
+@media (min-width: 761px) {
+  .discover .discoveryLayout {
+    padding-block: 58px 70px;
+  }
+  .discover .categories .depthSlot[data-order] {
+    --rise: 64%;
+  }
+  .discover .deckNav {
+    bottom: 10px;
+  }
+}
