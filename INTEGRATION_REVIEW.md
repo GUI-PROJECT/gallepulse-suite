@@ -4,6 +4,10 @@
 
 The hosted site now uses one persistent catalogue, protected staff access and live updates. Tests from installed Electron to independent Chrome and Edge mobile emulation observed 1.78 and 1.64 seconds respectively in one run. Reconnect, reload, visitor enquiry handling, staff access restrictions and sign-out passed. The earlier browser isolation and reset observations below apply to the previous deployment only. See the README for current instructions.
 
+## Hosted image update
+
+Installed Electron saved two uploads in a private draft and reopened the draft after restarting. Direct public photo requests were denied before publication. Chrome and Edge in mobile emulation decoded the published images automatically. Navigation and reload passed. After restoring the original gallery, both uploaded copies remained available to staff and returned 404 to visitors. Offline mode still uses previews.
+
 ## Original review
 
 This review covers the visitor website and council office at initial suite commit fc5d68e. It supersedes the earlier individual audits for integration and deployment.
@@ -19,7 +23,7 @@ Proceed with the next client while keeping the local lecturer demo available. Th
 | Area | Observed coverage | Remaining verification |
 | --- | --- | --- |
 | Responsive discovery, WEB-01–03, 10–12 | Search, category and event browsing, filters, gallery, details, map, contact and return navigation. The split layout hides the list in map mode below 1024 px. Card focus and hover drive the map selection. | Check entrance-level location accuracy on site. See [map notes](public/map-sources.md). Keep unverified locations such as Lloyd Tower labelled. |
-| Officer workflow, ADM-01–06, 14–17 | Dashboard, managers, draft and publication, event slots, issuing passes, roles, moderation and enquiries. Published edits reach the visitor view. | Demonstrate a new restaurant and attraction from scratch. Use the bundled gallery for persistent images. Local file previews are temporary. |
+| Officer workflow, ADM-01–06, 14–17 | Dashboard, managers, draft and publication, event slots, issuing passes, roles, moderation and enquiries. Published edits reach the visitor view. | Demonstrate a new restaurant and attraction from scratch. The hosted office supports persistent uploads. Offline file previews are temporary. |
 | Operations, ADM-07–13 | Check-in, coastal restrictions, simulated SOS, offers, analytics, governance and export screens. | Verify mobile and watch delivery with those clients when built. The seeded alerts and location previews simulate device events. |
 | Website motion | Lighthouse approach, spiral, card entry, local favourites, touch and keyboard, sticky listing navigation and shore footer exercised across desktop and phone sizes. | Confirm perceived pacing, sound after user interaction and GPU load on physical phones. |
 | Office motion | Sixteen office views in light and dark, interactive chart, scene rotation and pause, touch, reduced motion and WebGL fallback. | Check the presentation laptop with both windows visible, including after sleep or reconnect. |

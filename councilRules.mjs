@@ -1,6 +1,6 @@
 import { defaults, categories } from "./src/seeds.js";
 import { derive } from "./src/office.js";
-import photos from "./src/photos.json" with { type: "json" };
+import { validGallery } from "./src/photoRefs.js";
 
 // Classroom simulator. Staff profiles are fictional, not authenticated accounts.
 export const seed = () => ({
@@ -18,7 +18,7 @@ export const seed = () => ({
     },
   ],
 });
-function validate(d) {
+function validate(d, stored) {
   const ids = new Set();
   if (
     !d ||
@@ -43,13 +43,13 @@ function validate(d) {
     !Number.isFinite(d.realAnchorMs)
   )
     return false;
+  if (!d.proposals.every((p) => validGallery(p, stored))) return false;
   for (const p of d.listings) {
     if (
       !p?.id ||
       ids.has(p.id) ||
       !Object.hasOwn(categories, p.type) ||
-      !photos[p.img] ||
-      !photos[p.other] ||
+      !validGallery(p, stored) ||
       ![p.name, p.area, p.hours, p.tags, p.description, p.price].every(
         (x) => typeof x === "string",
       ) ||
@@ -111,7 +111,7 @@ export function project(data, view, alias) {
   }
   return data;
 }
-export function applyAction(old, route, body, view) {
+export function applyAction(old, route, body, view, stored) {
   const abort = (code, error) => ({ code, error });
   if (old.generation !== body.generation)
     return abort(409, "Demo was reset. Reopen this screen.");
@@ -162,7 +162,8 @@ export function applyAction(old, route, body, view) {
     if (body.reset && actor.role !== "Administrator")
       return abort(403, "Administrator required.");
     data = body.reset ? seed() : body.data;
-    if (!validate(data)) return abort(422, "Check listing and ticket data.");
+    if (!validate(data, stored))
+      return abort(422, "Check listing and ticket data.");
     if (actor.role === "Editor") {
       const prior = derive(structuredClone(old));
       const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);

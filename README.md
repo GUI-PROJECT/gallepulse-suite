@@ -27,6 +27,16 @@ Deploy with an authorized account using `npm ci`, `npm run build:cloud` and `npx
 
 During a scheduled demo window only, use `node tests/hosted.mjs --live` with Chrome, Edge, the local office key and a built desktop app. This test briefly changes the live lighthouse name, restores it and leaves a handled fictional enquiry. Set GP_EXE to test an installed app.
 
+### Persistent listing photos
+
+In **Shared catalogue**, edit a listing and choose **Upload photos**. The editor accepts JPEG, PNG and WebP files up to 20 MB each, with up to 100 selections per listing. It converts each photo to a still WebP of at most 2400 pixels on the longest edge and 1.5 MB. Keep original files separately. Only upload images with permission for publication.
+
+Wait for the saved confirmation. The first upload becomes the cover. Use **Set cover** to change it or **Saved uploads** to reuse a photo. Uploads are saved immediately to the staff library, even if the editor closes without saving the listing. **Save draft** preserves the selection privately. **Publish** makes the new gallery visible on the hosted website through the existing live catalogue updates. An already open window from a previous release needs one reload.
+
+The shared Durable Object stores deduplicated image bytes in a separate SQLite table with no automatic expiry. Removing a photo from a listing keeps the library copy. Visitors can request it only while a public listing references it. Copies previously downloaded by a visitor cannot be recalled. Offline mode and the optional local server keep their original preview-only workflow.
+
+Run `node tests/photoStore.mjs` for local storage and visibility checks. During a maintenance window, `node tests/photos.mjs --live` uses the same desktop and browser setup as the hosted test. It temporarily publishes optimized copies of the two original lighthouse photos, restores the gallery and retains the copies in the staff library. Check for a leftover draft or changed gallery if interrupted.
+
 ## Offline preview
 
 Open **dist/GallePulse.html** in Chrome or Edge after building. Keep the entire dist folder together. No internet connection, API key or running server is needed for this preview. Offline navigation uses a hash, e.g. `#/web/food`.
@@ -77,7 +87,7 @@ For the integrated browser test, run node tests/admin.mjs with the dev server ac
 - Press Ctrl+K or Command+K to find a listing or view. Enter selects the first match. Escape closes a panel. The bell opens outstanding work.
 - Try Operations map, the calendar under Events, and the date and officer filters in Reports & log. Visitor percentages are illustrative. Staff activity and the CSV use the selected log rows.
 - For a rescue rehearsal, use a second admin window in the same profile. Leave the first window editing a place. In the second window open Demo controls and simulate an SOS. Handle the alert inside the first editor. The edit remains in place.
-- Reset demo closes outstanding edits and restores shared sample records. Clear visitor profiles & trips is a separate destructive control. Use only fictional data. A browser file upload is a temporary preview. Publish from the credited gallery.
+- Reset demo closes outstanding edits and restores shared sample records. Clear visitor profiles & trips is a separate destructive control. Use only fictional data. In local mode file uploads are temporary previews. The shared catalogue saves uploads in the office library.
 - With the dev server on port 5176, run each of the following from the project folder. Build first for the offline check. Chrome runs in isolated test contexts.
 
 ```sh

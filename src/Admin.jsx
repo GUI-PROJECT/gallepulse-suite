@@ -93,7 +93,8 @@ const brand = (
     GallePulse
   </div>
 );
-const image = (p) => assets + "images/" + p.img + ".jpg";
+import { photoURL } from "./photoRefs";
+const image = (p) => photoURL(p.img);
 function Login({ signin }) {
   const [choice, set] = useState(0);
   return (

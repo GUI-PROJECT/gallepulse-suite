@@ -1,3 +1,4 @@
+import { photosRequest } from "./photoStore.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { seed, project, applyAction } from "./councilRules.mjs";
 
@@ -30,6 +31,9 @@ export class CouncilDemo extends DurableObject {
     this.db = ctx.storage.sql;
     this.db.exec(
       "CREATE TABLE IF NOT EXISTS demo(id INTEGER PRIMARY KEY, content TEXT NOT NULL)",
+    );
+    this.db.exec(
+      "CREATE TABLE IF NOT EXISTS pictures(id TEXT PRIMARY KEY, body BLOB NOT NULL)",
     );
   }
   webSocketClose(ws) {
@@ -104,23 +108,30 @@ export class CouncilDemo extends DurableObject {
         "Set-Cookie": cookie(staffCookie, session, 30 * 86400),
       });
     }
-    if (view === "office" || route === "commit") {
-      if (
-        !staff ||
-        !sql(
-          "SELECT 1 FROM sessions WHERE token=? AND expires>?",
-          staff,
-          Date.now(),
-        ).length
-      )
-        return json({ error: "Unlock the council office." }, 401);
-    }
+    const signedIn =
+      !!staff &&
+      !!sql(
+        "SELECT 1 FROM sessions WHERE token=? AND expires>?",
+        staff,
+        Date.now(),
+      ).length;
+    if ((view === "office" || route === "commit") && !signedIn)
+      return json({ error: "Unlock the council office." }, 401);
     const read = () => {
       const stored = this.db
         .exec("SELECT content FROM demo WHERE id=1")
         .toArray()[0];
       return stored ? JSON.parse(stored.content) : seed();
     };
+    if (route === "photos" || route.startsWith("photos/"))
+      return photosRequest({
+        request,
+        route,
+        sql,
+        staff: signedIn,
+        read,
+        json,
+      });
     if (route === "state" && request.method === "GET") {
       const alias = request.headers.get("x-gp-alias");
       return json(project(read(), view, owns(alias) ? alias : ""));
@@ -178,7 +189,13 @@ export class CouncilDemo extends DurableObject {
       }
       if (route === "commit" && body.reset)
         return json({ error: "Reset is available in offline mode only." }, 403);
-      const result = applyAction(old, route, body, view);
+      const result = applyAction(
+        old,
+        route,
+        body,
+        view,
+        (id) => !!sql("SELECT 1 FROM pictures WHERE id=?", id).length,
+      );
       if (result.error) return json({ error: result.error }, result.code);
       if (!result.duplicate) {
         const content = JSON.stringify(result.data);

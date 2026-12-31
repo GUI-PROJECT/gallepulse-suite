@@ -1,7 +1,9 @@
 import { confirmOffice } from "./officeConfirm";
 import { useState } from "react";
 import { ArrowUpRight, Check, MapPin, Star, Trash2 } from "lucide-react";
-import { categories, demo, places, cost } from "./data";
+import PhotoUpload from "./PhotoUpload";
+import { photoURL, photoLabel } from "./photoRefs";
+import { hosted, categories, demo, places, cost } from "./data";
 import { assets, validPoint, webHref } from "./geo";
 import AreaMap, { LocationLink } from "./AreaMap";
 import photos from "./photos.json";
@@ -65,6 +67,7 @@ export default function Listing({ original, admin, save, close, remove }) {
     existing = demo.listings.find((i) => i.id === p.id),
     locked = !!existing,
     listed = existing && publicItem(existing);
+  const [uploading, setUploading] = useState(false);
   const gallery = [...new Set(p.images || [p.img, p.other])];
   const [photoQuery, filterPhotos] = useState("");
   const details =
@@ -97,6 +100,7 @@ export default function Listing({ original, admin, save, close, remove }) {
     });
   }
   async function submit(action) {
+    if (uploading) return;
     const err = {};
     if (p.sampleEmail && !/^[a-z0-9._+-]+@example\.com$/i.test(p.sampleEmail))
       err.sampleEmail = "Use a fictional address ending in @example.com.";
@@ -105,6 +109,7 @@ export default function Listing({ original, admin, save, close, remove }) {
     if (!p.description.trim()) err.description = "Describe this listing.";
     if (!/^(Free|\d+|\d{1,3}(,\d{3})+)$/i.test(p.price.trim()))
       err.price = "Enter a whole amount or Free.";
+    if (gallery.length > 100) err.images = "Choose up to 100 photos.";
     if (!gallery.length) err.images = "Choose a cover image.";
     if (!validPoint(p.coords) && p.id !== "lloyd-tower")
       err.coords = "Select a pin inside the Galle map.";
@@ -349,11 +354,11 @@ export default function Listing({ original, admin, save, close, remove }) {
             {gallery.map((id, i) => (
               <div key={id}>
                 <img
-                  src={assets + "images/" + id + ".jpg"}
-                  alt={photos[id].label}
+                  src={photoURL(id)}
+                  alt={photoLabel(id, "Uploaded photo " + (i + 1))}
                 />
                 <button
-                  disabled={!i}
+                  disabled={!i || uploading}
                   onClick={() =>
                     patch({ images: [id, ...gallery.filter((v) => v !== id)] })
                   }
@@ -361,7 +366,10 @@ export default function Listing({ original, admin, save, close, remove }) {
                   {i ? "Set cover" : "Cover"}
                 </button>
                 <button
-                  aria-label={"Remove " + photos[id].label}
+                  disabled={uploading}
+                  aria-label={
+                    "Remove " + photoLabel(id, "uploaded photo " + (i + 1))
+                  }
                   onClick={() =>
                     patch({ images: gallery.filter((v) => v !== id) })
                   }
@@ -387,6 +395,7 @@ export default function Listing({ original, admin, save, close, remove }) {
               .map(([k, img]) => (
                 <button
                   key={k}
+                  disabled={uploading}
                   title={img.label}
                   aria-pressed={gallery.includes(+k)}
                   onClick={() =>
@@ -406,53 +415,62 @@ export default function Listing({ original, admin, save, close, remove }) {
           </div>
           {errors.images && <small role="alert">{errors.images}</small>}
         </div>
-        <label className="wide">
-          Temporary previews · only gallery images publish
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            multiple
-            onChange={(e) => {
-              const files = [...e.target.files];
-              if (
-                files.some(
-                  (f) =>
-                    !["image/jpeg", "image/png", "image/webp"].includes(
-                      f.type,
-                    ) || f.size > 5000000,
+        {hosted ? (
+          <PhotoUpload
+            gallery={gallery}
+            patch={patch}
+            busy={uploading}
+            setBusy={setUploading}
+          />
+        ) : (
+          <label className="wide">
+            Temporary previews · switch to the hosted office to upload
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={(e) => {
+                const files = [...e.target.files];
+                if (
+                  files.some(
+                    (f) =>
+                      !["image/jpeg", "image/png", "image/webp"].includes(
+                        f.type,
+                      ) || f.size > 5000000,
+                  )
                 )
-              )
-                return fail({
-                  file: "Choose JPEG, PNG or WebP files under 5 MB.",
-                });
-              fail((old) => ({ ...old, file: "" }));
-              e.target.value = "";
-              files.forEach((f) => {
-                const r = new FileReader();
-                r.onerror = () =>
-                  fail((old) => ({
-                    ...old,
-                    file: "Unable to read this photo.",
-                  }));
-                r.onload = async () => {
-                  const img = new Image();
-                  img.src = r.result;
-                  try {
-                    await img.decode();
-                    preview((v) => [...v, r.result]);
-                  } catch {
+                  return fail({
+                    file: "Choose JPEG, PNG or WebP files under 5 MB.",
+                  });
+                fail((old) => ({ ...old, file: "" }));
+                e.target.value = "";
+                files.forEach((f) => {
+                  const r = new FileReader();
+                  r.onerror = () =>
                     fail((old) => ({
                       ...old,
-                      file: "This image cannot be decoded.",
+                      file: "Unable to read this photo.",
                     }));
-                  }
-                };
-                r.readAsDataURL(f);
-              });
-            }}
-          />
-          {errors.file && <small role="alert">{errors.file}</small>}
-        </label>
+                  r.onload = async () => {
+                    const img = new Image();
+                    img.src = r.result;
+                    try {
+                      await img.decode();
+                      preview((v) => [...v, r.result]);
+                    } catch {
+                      fail((old) => ({
+                        ...old,
+                        file: "This image cannot be decoded.",
+                      }));
+                    }
+                  };
+                  r.readAsDataURL(f);
+                });
+              }}
+            />
+            {errors.file && <small role="alert">{errors.file}</small>}
+          </label>
+        )}
         {temp.map((url, i) => (
           <button
             key={i}
@@ -468,7 +486,7 @@ export default function Listing({ original, admin, save, close, remove }) {
         {gallery.length > 0 && (
           <img
             className="proofImg"
-            src={assets + "images/" + gallery[0] + ".jpg"}
+            src={photoURL(gallery[0])}
             key={gallery[0]}
             alt="Cover"
           />
@@ -521,14 +539,24 @@ export default function Listing({ original, admin, save, close, remove }) {
             Delete
           </button>
         )}
-        <button onClick={() => submit("draft")}>Save draft</button>
+        <button disabled={uploading} onClick={() => submit("draft")}>
+          Save draft
+        </button>
         {!admin && (
-          <button className="primaryA" onClick={() => submit("pending")}>
+          <button
+            className="primaryA"
+            disabled={uploading}
+            onClick={() => submit("pending")}
+          >
             Submit for approval
           </button>
         )}
         {admin && (
-          <button className="primaryA" onClick={() => submit("published")}>
+          <button
+            className="primaryA"
+            disabled={uploading}
+            onClick={() => submit("published")}
+          >
             <Check size={17} />
             {p.status === "pending" ? "Approve & publish" : "Publish"}
           </button>

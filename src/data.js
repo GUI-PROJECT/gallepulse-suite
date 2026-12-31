@@ -1,6 +1,6 @@
 import { derive, at, stamp, now, setClock } from "./office";
 import { metres as distanceMetres } from "./geo";
-import photos from "./photos.json";
+import { validGallery } from "./photoRefs";
 import { categories, defaults, initial } from "./seeds";
 export { categories };
 const key = "gallepulse.catalog.v1";
@@ -299,8 +299,7 @@ export function updateCatalog(
           "completed",
           "suspended",
         ].includes(p.status) ||
-        !photos[p.img] ||
-        !photos[p.other] ||
+        !validGallery(p, () => hosted) ||
         ![p.name, p.hours, p.area, p.price, p.description, p.tags].every(
           (v) => typeof v === "string",
         ) ||

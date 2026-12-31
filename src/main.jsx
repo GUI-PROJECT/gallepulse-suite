@@ -68,6 +68,7 @@ import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource/instrument-serif/latin-400.css";
 import "@fontsource/instrument-serif/latin-400-italic.css";
 import photos from "./photos.json";
+import { photoURL, photoLabel } from "./photoRefs";
 import "./style.css";
 import "./coast.css";
 import "./theme.css";
@@ -221,9 +222,9 @@ function Photo({ index, alt = "", className = "" }) {
   return (
     <img
       className={"photo photo-" + index + " " + className}
-      alt={alt ? photos[index].label : ""}
+      alt={alt ? photoLabel(index, alt) : ""}
       data-photo={index}
-      src={window.galleDeck?.[index] ?? imageBase + "images/" + index + ".jpg"}
+      src={window.galleDeck?.[index] ?? photoURL(index)}
       decoding="async"
       fetchPriority={index === 11 ? "high" : "auto"}
     />
@@ -944,7 +945,7 @@ function Spotlight({ playing }) {
               {j === 0 && <FortFilm playing={playing && index === 0} />}
               <Photo
                 index={img}
-                alt={photos[img].label}
+                alt={photoLabel(img)}
                 className="visibleScene"
               />
             </div>
@@ -1806,7 +1807,8 @@ function Detail({ p, open }) {
             <ChevronRight />
           </button>
           <small>
-            {slide + 1} / {gallery.length} · {photos[gallery[slide]].label}
+            {slide + 1} / {gallery.length} ·{" "}
+            {photoLabel(gallery[slide], p.name)}
           </small>
         </div>
       </div>
