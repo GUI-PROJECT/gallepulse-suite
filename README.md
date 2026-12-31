@@ -1,5 +1,17 @@
 # GallePulse · Visitor website and desktop council office
 
+[Visitor website](https://gallepulse-suite.appex-property-developers.workers.dev/web) · [Council office](https://gallepulse-suite.appex-property-developers.workers.dev/admin) · [Integrated review](INTEGRATION_REVIEW.md)
+
+## Hosted demonstration
+
+Open the council office first, sign in with a sample staff profile and open the visitor site in another tab of the same browser profile. Allow cookies. Publish an edit and give the visitor tab several seconds to update. Use fictional information only. Both pages are public and sign-in simulates an identity.
+
+A Cloudflare Worker assigns each browser a separate SQLite-backed Durable Object. Server records expire 24 hours after the last write. Clearing cookies loses access. Browser-local preferences and saved items have separate lifetimes. Other devices and profiles have independent records. Use the local connected mode below for a shared classroom demo across two browser profiles on one computer.
+
+To redeploy manually with the authorized Cloudflare account, run `npm ci`, `npm run build:cloud` and `npx wrangler@4.173.1 deploy`. GitHub pushes alone do not deploy. With Chrome installed, run `node tests/hosted.mjs` to verify publication, persistence, isolation and reset in temporary browser contexts.
+
+## Offline preview
+
 Open **dist/GallePulse.html** in Chrome or Edge after building. Keep the entire dist folder together. No internet connection, API key or running server is needed for this preview. Offline navigation uses a hash, e.g. `#/web/food`.
 
 ## Optional connected demonstration
