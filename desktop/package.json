@@ -1,0 +1,9 @@
+{
+  "name": "gallepulse-council",
+  "productName": "GallePulse Council",
+  "version": "1.0.0",
+  "description": "GallePulse council office for Galle Fort and Galle City",
+  "author": "GUI-PROJECT",
+  "private": true,
+  "main": "main.cjs"
+}

@@ -2,6 +2,21 @@
 
 [Visitor website](https://gallepulse-suite.appex-property-developers.workers.dev/web) · [Council office](https://gallepulse-suite.appex-property-developers.workers.dev/admin) · [Integrated review](INTEGRATION_REVIEW.md)
 
+## Windows desktop app
+
+[Download the Windows x64 release](https://github.com/GUI-PROJECT/gallepulse-suite/releases/tag/desktop-v1.0.0). Choose Setup for a per-user installation or Portable to run without installing. Both include Electron and the offline website. The executables are unsigned. Compare the SHA-256 hash with the release checksums before use.
+
+1. Open GallePulse Council with internet access. The title shows Hosted demo. Sign in with a fictional administrator.
+2. Select **Visitor site** in the office. This opens the live Cloudflare website in another Electron window using the same demo session. Keep the office open. A separate Chrome, Edge or phone session has its own records.
+3. Publish a change and check the visitor window. Send a sample contact enquiry and check the Enquiries inbox. Allow a few seconds for cloud requests.
+4. For local use choose **GallePulse → Open offline demo** or launch the executable with `--offline-demo`. Save drafts before switching. Offline records stay in the desktop profile and never merge with cloud data. Portable mode still uses the Windows user profile. Close the app before moving between the portable and installed versions.
+
+### Build and verify on Windows
+
+Use Node 24 and run `npm ci`, then `npm run desktop:build`. The release folder contains the NSIS installer, portable application and unpacked app. Run `npm run desktop:test` after building. The test creates a new profile and exercises both modes against fictional data. It needs internet and a visible WebGL-capable Windows session. Use `node tests/desktop.mjs "path to installed executable"` to check an installed copy. During development use `npm run build:cloud` followed by `npm run desktop`.
+
+Hosted mode loads the deployed UI. A new release is needed to update the bundled offline UI or Electron shell. Keep the private GitHub release assets separate from source control.
+
 ## Hosted demonstration
 
 Open the council office first, sign in with a sample staff profile and open the visitor site in another tab of the same browser profile. Allow cookies. Publish an edit and give the visitor tab several seconds to update. Use fictional information only. Both pages are public and sign-in simulates an identity.

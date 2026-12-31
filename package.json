@@ -11,7 +11,10 @@
     "serve:backend": "vite preview --config backend.config.mjs",
     "preview": "vite preview",
     "lint": "eslint src",
-    "test": "node tests/check.mjs && node tests/theme.mjs"
+    "test": "node tests/check.mjs && node tests/theme.mjs",
+    "desktop:build": "npm run build:cloud && electron-builder --config desktop/builder.json --win --x64",
+    "desktop:test": "node tests/desktop.mjs",
+    "desktop": "electron desktop"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
@@ -28,6 +31,8 @@
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^5.2.0",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
     "eslint": "^9.39.5",
     "eslint-plugin-react": "^7.37.5",
     "playwright": "^1.66.1",

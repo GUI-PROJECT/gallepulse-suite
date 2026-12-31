@@ -12,3 +12,5 @@ dist/
 .cloud/
 .dev.vars*
 review/
+release/
+.test-desktop-*/
