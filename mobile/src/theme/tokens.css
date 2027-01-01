@@ -1,0 +1,77 @@
+/* The only file with colour values. tests/design.test.mjs checks every pair. */
+:root {
+  color-scheme: light;
+  --bg: #fbf8f2;
+  --surface: #fffefa;
+  --mist: #efece3;
+  --line: #e4ded3;
+  --edge: #6d8280;
+  --ink: #163436;
+  --muted: #4f605e;
+  --accent: #95500a;
+  --primary: #0d3a40;
+  --on-primary: #fffefa;
+  --sos: #c01f2e;
+  --sos-edge: #c01f2e;
+  --on-sos: #ffffff;
+  --danger: #a81825;
+  --lower: #dcebe4;
+  --on-lower: #0c4f46;
+  --care: #ffdda4;
+  --on-care: #553000;
+  --stop: #c01f2e;
+  --on-stop: #ffffff;
+  --scrim: #061c22c7;
+  --plate: #0d2a2fe6;
+  --on-photo: #fff8e7;
+  --gold: #ffdda4;
+  --backdrop: #001c2590;
+  --card-shadow: 0 1px 2px #0d3a4012, 0 5px 0 -1px #e4ded3, 0 12px 26px #0d3a4012;
+  --lift-shadow: 0 -12px 40px #001a2630;
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0b1c21;
+  --surface: #142a30;
+  --mist: #21383b;
+  --line: #34454a;
+  --edge: #7f9799;
+  --ink: #f5f1e7;
+  --muted: #bac8c9;
+  --accent: #ffdda4;
+  --primary: #f6deb8;
+  --on-primary: #102629;
+  --sos: #c01f2e;
+  --sos-edge: #ff8a80;
+  --on-sos: #ffffff;
+  --danger: #ffb0a8;
+  --lower: #17413f;
+  --on-lower: #c3eadd;
+  --care: #4a3714;
+  --on-care: #ffdda4;
+  --stop: #c01f2e;
+  --on-stop: #ffffff;
+  --scrim: #061519d1;
+  --plate: #0b1c21e6;
+  --on-photo: #fff8e7;
+  --gold: #ffdda4;
+  --backdrop: #00080bb3;
+  --card-shadow: 0 1px 2px #00000033, 0 5px 0 -1px #21383b, 0 12px 26px #00000033;
+  --lift-shadow: 0 -12px 40px #00000066;
+}
+
+/* Registered colours fade as one, so nothing lags behind the background. */
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #fbf8f2; }
+@property --surface { syntax: "<color>"; inherits: true; initial-value: #fffefa; }
+@property --mist { syntax: "<color>"; inherits: true; initial-value: #efece3; }
+@property --line { syntax: "<color>"; inherits: true; initial-value: #e4ded3; }
+@property --edge { syntax: "<color>"; inherits: true; initial-value: #6d8280; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #163436; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #4f605e; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #95500a; }
+@property --primary { syntax: "<color>"; inherits: true; initial-value: #0d3a40; }
+@property --on-primary { syntax: "<color>"; inherits: true; initial-value: #fffefa; }
+@property --lower { syntax: "<color>"; inherits: true; initial-value: #dcebe4; }
+@property --on-lower { syntax: "<color>"; inherits: true; initial-value: #0c4f46; }
+@property --care { syntax: "<color>"; inherits: true; initial-value: #ffdda4; }
+@property --on-care { syntax: "<color>"; inherits: true; initial-value: #553000; }

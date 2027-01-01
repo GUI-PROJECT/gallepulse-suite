@@ -1,0 +1,50 @@
+# GallePulse mobile design
+
+**Feeling:** a clear morning on the Fort ramparts: warm limestone, deep sea teal, one big true photo and a thin serif headline.
+
+Taken from the Web's `theme.css`, `style.css` and `visitor.css`. Colour values live only in `src/theme/tokens.css`.
+
+## Colour tokens
+| Token | Use | Day | Night |
+| --- | --- | --- | --- |
+| `bg` / `surface` / `mist` | page / card / quiet fill | `#fbf8f2` `#fffefa` `#efece3` | `#0b1c21` `#142a30` `#21383b` |
+| `ink` / `muted` | text / second text | `#163436` `#4f605e` | `#f5f1e7` `#bac8c9` |
+| `line` / `edge` | divider / control border (3:1) | `#e4ded3` `#6d8280` | `#34454a` `#7f9799` |
+| `primary` | main button, selected | `#0d3a40` | `#f6deb8` |
+| `accent` | headline *italic*, active tab, focus | `#95500a` | `#ffdda4` |
+| `lower` / `care` / `stop` | sea levels | green, gold, red | deep green, bronze, red |
+| `sos`, `danger` | SOS and Red sea only | `#c01f2e` | `#c01f2e` |
+| `scrim`, `plate`, `on-photo`, `gold` | words on a photo | dark teal, cream, gold | same |
+
+- Text pairs are 4.5:1 or more, borders and focus 3:1 or more. `npm test` checks both palettes.
+- The Web draws its logo and small icons in clay red. Here they are teal or ochre, so red always means danger.
+- Errors that are not danger (a failed load, a wrong field) use `care`, never red.
+
+## Type
+- **Instrument Serif 400** for `h1` (2.75rem) and `h2` (1.875rem). One word may be *italic* in `accent`.
+- **Plus Jakarta Sans 600-700** for the brand, card titles and tab names.
+- **Inter 400-700** for everything else. Body 1rem, small 0.875rem, never below 0.75rem.
+- Sizes in `rem`. Boxes grow with their text; never a fixed height around words.
+
+## Shape and space
+- Corners: photo 14, card 18, field 12, sheet 24, button and chip fully round.
+- Space: 4, 8, 12, 16, 24, 32, 48. Screen side 16. Targets 44 or more, main button 52.
+- Shadow: `card-shadow` is the Web's stacked paper edge. `lift-shadow` is only for sheets.
+
+## Buttons
+- **main** solid `primary`, one on each screen, low on the page. **quiet** `edge` outline. **sos** red.
+- Busy keeps its width and says what is happening.
+
+## Cards (only three)
+- **Photo card:** photo first, inset 8 in a paper frame, type on a dark plate, title and facts below.
+- **Paper card:** ticket or request. A torn dashed line splits the facts from the code or status.
+- **Line row:** icon, words, value. A thin line between rows, no box.
+
+## Status
+Always colour + icon + words. Sea: waves "Lower risk", triangle "Take care", stop sign "Do not swim", clock "No current advice".
+
+## Photos
+Real Galle places. The photo's own soft colour holds the space, then it fades in over 240 ms. Words sit on `scrim` or `plate`, never on the bare photo. Night dims photos a little, like the Web.
+
+## Movement
+160 ms for taps, 240 ms for pages and sheets, `cubic-bezier(.2,.7,.2,1)`. Forward comes from the right, back from the left, sheets from below. SOS and sea warnings do not move. The Day to Night fade is 1 second. Reduced motion removes all of it.
