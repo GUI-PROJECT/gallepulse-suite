@@ -14,6 +14,8 @@ export function distanceText(m) {
 }
 // An offer reaches a few dozen metres, so a rough position cannot decide it.
 export const roughAbove = 150;
+/* Worse than this, a distance would only look exact. Unknown counts as worse. */
+export const isRough = (accuracy) => !(accuracy <= 500);
 export const inRadius = (offer, coords) => {
   const m = metresTo(offer.listing, coords);
   return m != null && m <= offer.radius;

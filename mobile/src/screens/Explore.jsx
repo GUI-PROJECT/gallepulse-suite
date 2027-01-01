@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { LocateFixed, RefreshCw, Tag } from "lucide-react";
+import { RefreshCw, Tag } from "lucide-react";
 import { Button, EmptyState, LineRow, Photo, Skeleton, kinds } from "../ui";
 import { useData } from "../data/store";
 import { freshFirst, leadPhotos } from "../data/gallery";
@@ -11,7 +11,7 @@ import { activeOffers, nextEvents, offerKey, slotsOf } from "../data/when";
 import { galleDay, priceText, usePublic } from "../data/view";
 import { now } from "../../../src/office";
 import { open, openPlace } from "../shell/nav";
-import AskLocation from "../parts/AskLocation";
+import AskLocation, { LocationRow } from "../parts/AskLocation";
 import PlaceCard from "../parts/PlaceCard";
 import Scene, { scenePhotos } from "../parts/Scene";
 import { SeaLine, SeaStrip } from "../parts/SeaLine";
@@ -156,36 +156,28 @@ function Events({ held, data }) {
   );
 }
 function Places({ ids, data, photos, levels, place }) {
-  const status = useLocation((s) => s.status);
   const [ask, setAsk] = useState(false);
   return (
     <section className="grid gap-3" aria-labelledby="places">
       <h2 id="places">{place ? "Near you" : "More to explore"}</h2>
-      {!place && (
-        <LineRow
-          icon={LocateFixed}
-          title={status === "asking" ? "Finding you" : "Show what is near you"}
-          note={status === "far" ? "You are more than 30 km from Galle" : status === "denied" ? "Location is off" : "Sorts places by distance"}
-          onClick={() => setAsk(true)}
-        />
-      )}
+      {(!place || place.rough) && <LocationRow title="Show what is near you" note="Sorts places by distance" onClick={() => setAsk(true)} />}
       {ids.map((id) => (
-        <PlaceCard key={id} side spot={"more-" + id} place={data.listings.find((p) => p.id === id)} {...{ data, levels }} photo={photos.get(id)} here={place?.coords} />
+        <PlaceCard key={id} side spot={"more-" + id} place={data.listings.find((p) => p.id === id)} {...{ data, levels }} photo={photos.get(id)} here={place?.rough ? null : place?.coords} />
       ))}
       {ask && <AskLocation why="Your location lets us show the nearest places and offers first." close={() => setAsk(false)} />}
     </section>
   );
 }
 function Content({ data, levels }) {
-  const { status, coords, accuracy } = useLocation();
-  const place = status === "on" ? { coords, accuracy } : null;
+  const { status, coords, accuracy, rough } = useLocation();
+  const place = status === "on" ? { coords, accuracy, rough } : null;
   const first = firstRow(data);
   const { held, isNew, show } = useHeld(plan(data, place, first), place ? "near" : "all");
   const ids = seats(held, first, !!place);
   const photos = leadPhotos([...first.places, ...ids.map((id) => data.listings.find((p) => p.id === id)).filter(Boolean)], scenePhotos);
   return (
     <>
-      {first.places.length > 0 && <FirstRow {...{ first, photos, data, levels }} here={place?.coords} />}
+      {first.places.length > 0 && <FirstRow {...{ first, photos, data, levels }} here={place?.rough ? null : place?.coords} />}
       <Offers held={held} data={data} />
       <Categories />
       <Events held={held} data={data} />

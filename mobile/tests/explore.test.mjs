@@ -141,6 +141,52 @@ test("location allowed: near places first, offers by radius, nothing sent or sav
   const kept = await page.evaluate(() => JSON.stringify(localStorage));
   assert.ok(![...sent, kept].some((text) => text.includes("6.0305")));
 });
+// A browser position that answers only when the test says so.
+const slowPosition = () => {
+  window.asked = [];
+  navigator.geolocation.getCurrentPosition = (ok, bad, options) => window.asked.push({ ok, bad, options });
+};
+const answer = (page, i, accuracy) => page.evaluate(([n, a]) => {
+  const { ok, bad } = window.asked[n];
+  if (a) ok({ timestamp: Date.now(), coords: { latitude: 6.0305, longitude: 80.2169, accuracy: a } });
+  else bad({ code: 3, message: "Timeout expired" });
+}, [i, accuracy]);
+const asked = (page, n) => page.waitForFunction((k) => window.asked.length === k, n);
+test("a slow search keeps the page usable, can be cancelled, and can be tried again", async (t) => {
+  const { page } = await setup(t);
+  await page.evaluate(slowPosition);
+  await askForLocation(page);
+  await has(page, "Finding you…");
+  await page.getByRole("button", { name: "Keep browsing" }).click();
+  await page.locator("dialog").waitFor({ state: "detached" });
+  await page.getByRole("button", { name: /^Finding you…/ }).waitFor();
+  await page.getByRole("button", { name: /^Still looking….*Cancel/ }).click();
+  await page.getByRole("button", { name: /Show what is near you/ }).waitFor();
+  await answer(page, 0, 10); // too late
+  await page.waitForTimeout(200);
+  assert.equal(await page.getByRole("heading", { name: "Near you", exact: true }).count(), 0);
+  await askForLocation(page);
+  await asked(page, 2);
+  await answer(page, 1);
+  await asked(page, 3);
+  await answer(page, 2);
+  await has(page, "Try near a window or outside, and check that Location Accuracy is on.");
+  await page.getByRole("button", { name: "Not now" }).click();
+  await page.locator("dialog").waitFor({ state: "detached" });
+  await has(page, "More to explore");
+  await page.getByRole("button", { name: /^We could not find you.*Try again/ }).click();
+  await asked(page, 4);
+  await answer(page, 3, 20);
+  await page.getByRole("heading", { name: "Near you", exact: true }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.asked.map((a) => a.options.enableHighAccuracy)), [false, false, true, false]);
+});
+test("a poor position shows no distances and no near offers", async (t) => {
+  const { page } = await setup(t, null, { geolocation: { latitude: 6.0305, longitude: 80.2169, accuracy: 900 }, permissions: ["geolocation"] });
+  await askForLocation(page);
+  await has(page, "Approximate location");
+  await has(page, "Offers in Galle today");
+  assert.deepEqual([await count(page, /away$/), await count(page, "Offers near you"), await count(page, "Far tea")], [0, 0, 1]);
+});
 test("location refused or far away: the page without location", async (t) => {
   const refused = await setup(t);
   await askForLocation(refused.page);

@@ -77,7 +77,7 @@ adb shell am start -n lk.gallepulse.visitor/.MainActivity
 - A place > Directions: the phone's map app opens at the right spot.
 - The photo grows from its card and returns with the Back swipe.
 - Write a review: the keyboard does not hide the text or the button.
-- Explore > Show what is near you: the phone asks only after the tap. Try Allow (precise), Allow (approximate) and Do not allow.
+- Explore > Show what is near you: the phone asks only after the tap. Try Allow (precise), Allow (approximate) and Do not allow. Repeat indoors, and with Location turned off.
 
 ## 8. Five likely errors
 1. **`JAVA_HOME is not set` or `Unsupported class file major version`**: run section 2 again. If the folder is different, look in Android Studio at *Settings > Build Tools > Gradle > Gradle JDK*.

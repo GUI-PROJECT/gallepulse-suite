@@ -14,7 +14,7 @@ import { dietsOf, isDiet, isListed, isStars, partsOf, starsOf } from "../data/fi
 import { toggleSaved, useIsSaved } from "../data/saved";
 import { now } from "../../../src/office";
 import { goExplore } from "../shell/nav";
-import AskLocation from "../parts/AskLocation";
+import AskLocation, { LocationRow } from "../parts/AskLocation";
 import Gallery from "../parts/Gallery";
 import { EnquirySheet } from "../parts/Forms";
 import { Status } from "../parts/PlaceCard";
@@ -98,14 +98,14 @@ function MainButton({ place, ask }) {
   return <Button className="wide" icon={Navigation} href={directionsTo(place)} target="_blank" rel="noopener noreferrer">Directions</Button>;
 }
 function Details({ place, data }) {
-  const { status, coords } = useLocation();
+  const { status, coords, rough } = useLocation();
   const [sheet, setSheet] = useState(null);
   const levels = seaLevels(data);
   const sea = seaFor(place, levels);
   const offer = activeOffers(data).find((o) => o.place === place.id);
   const reviews = data.reviews.filter((r) => r.place === place.id && r.status === "approved");
   const event = place.type === "events";
-  const away = status === "on" ? distanceText(metresTo(place, coords)) : "";
+  const away = status === "on" && !rough ? distanceText(metresTo(place, coords)) : "";
   const linked = event || place.type === "hotels";
   const tags = ["attractions", "beaches"].includes(place.type) ? partsOf(place) : [];
   return (
@@ -129,7 +129,7 @@ function Details({ place, data }) {
         {place.type === "food" && <FoodRows place={place} />}
         {place.type === "hotels" && <HotelRows place={place} />}
         <LineRow icon={MapPin} title={place.area || "Area not listed"} note={[away, placeNote(place)].filter(Boolean).join(" · ") || null} {...(linked && { href: directionsTo(place), value: "Directions" })} />
-        {!away && <LineRow icon={Compass} title="How far is it?" note={status === "far" ? "You are more than 30 km from Galle" : "Uses your location once"} onClick={() => setSheet("far")} />}
+        {!away && <LocationRow icon={Compass} title="How far is it?" note="Uses your location once" onClick={() => setSheet("far")} />}
         {tags.length > 0 && <LineRow icon={Eye} title={list(tags)} note="Tags" />}
       </div>
       <Reviews place={place} reviews={reviews} />

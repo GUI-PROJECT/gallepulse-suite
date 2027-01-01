@@ -60,6 +60,9 @@ test("two screens asking together register once", async (t) => {
   const { fake, page } = await setup(t, { path: "/more" });
   // The app itself is asking at this moment too.
   await page.evaluate(async () => {
+    // Until the saved address is loaded, requests would go to the real local server.
+    const { serverBase } = await import("/src/data/server.js");
+    while (!serverBase()) await new Promise((r) => setTimeout(r, 5));
     const http = await import("/src/data/http.js");
     await Promise.all([http.privateRequest("my"), http.privateRequest("my"), http.privateRequest("my")]);
   });

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { History, LocateFixed, RefreshCw, Search as Glass, SlidersHorizontal, X } from "lucide-react";
+import { History, RefreshCw, Search as Glass, SlidersHorizontal, X } from "lucide-react";
 import { Button, Chip, EmptyState, Message, Sheet, Skeleton, kinds } from "../ui";
 import { useData } from "../data/store";
 import { usePublic } from "../data/view";
@@ -9,7 +9,7 @@ import { seaLevels } from "../data/sea";
 import { activeNames, diets, dietsOf, distanceName, filtersFor, find, isListed, noFilters, priceName, starsOf, withType } from "../data/find";
 import { forget, loadRecent, remember, useSearch } from "../data/search";
 import { now } from "../../../src/office";
-import AskLocation from "../parts/AskLocation";
+import AskLocation, { LocationRow } from "../parts/AskLocation";
 import PlaceCard from "../parts/PlaceCard";
 import { useHeld } from "../parts/useHeld";
 import Connection, { TryAgain } from "./Connection";
@@ -27,7 +27,7 @@ function Filters({ data, query, coords, close }) {
   const count = find(data.listings, query, draft, { ms: now(data), coords }).length;
   const listed = data.listings.filter(isListed);
   const offered = { diet: diets.filter((d) => listed.some((p) => dietsOf(p).includes(d))), stars: [5, 4, 3, 2, 1].filter((n) => listed.some((p) => starsOf(p) === n)) };
-  const far = (m) => (draft.distance === m ? change({ distance: null }) : coords ? change({ distance: m }) : setAsk(m));
+  const far = (m) => (draft.distance === m ? change({ distance: null }) : useLocation.getState().status === "on" ? change({ distance: m }) : setAsk(m));
   return (
     <Sheet title="Filter" close={close}>
       {(leave) => (
@@ -74,7 +74,7 @@ function Filters({ data, query, coords, close }) {
               title="How far is it?"
               why="Your location lets us measure the distance to each place."
               close={() => {
-                if (useLocation.getState().status === "on") change({ distance: ask });
+                if (["on", "asking"].includes(useLocation.getState().status)) change({ distance: ask });
                 setAsk(null);
               }}
             />
@@ -122,10 +122,11 @@ export default function Search() {
   const { query, filters, recent, typing } = useSearch();
   const data = usePublic();
   const { phase, problem } = useData();
-  const { status, coords } = useLocation();
+  const { status, coords, rough } = useLocation();
   const [sheet, setSheet] = useState(false);
+  const [ask, setAsk] = useState(false);
   const field = useRef(null);
-  const here = status === "on" ? coords : null;
+  const here = status === "on" && !rough ? coords : null;
   useEffect(() => {
     loadRecent();
     if (useSearch.getState().typing) setTimeout(() => field.current?.focus({ preventScroll: true }), 260);
@@ -168,7 +169,12 @@ export default function Search() {
           </div>
         </section>
       )}
-      {filters.distance != null && !here && <Message kind="warn" title="Distance needs your location"><LocateFixed size={16} className="inline" aria-hidden="true" /> It is not used until your position is found.</Message>}
+      {(rough || (filters.distance != null && !here)) && (
+        <div>
+          {filters.distance != null && <Message kind="warn" title="Distance filter is not used">{rough ? "Your position is only approximate." : "It starts when your position is found."}</Message>}
+          <LocationRow title="Use my location" note="Measures the distance to each place" onClick={() => setAsk(true)} />
+        </div>
+      )}
       {data ? (
         <Results {...{ data, query, filters }} coords={here} clear={() => set({ filters: noFilters })} />
       ) : phase === "failed" ? (
@@ -178,6 +184,7 @@ export default function Search() {
       ) : <Skeleton shape="row" count={5} label="Loading places" />}
       <div className="dock"><div><Connection /></div></div>
       {sheet && data && <Filters {...{ data, query }} coords={here} close={() => setSheet(false)} />}
+      {ask && <AskLocation title="How far is it?" why="Your location lets us measure the distance to each place." close={() => setAsk(false)} />}
     </>
   );
 }

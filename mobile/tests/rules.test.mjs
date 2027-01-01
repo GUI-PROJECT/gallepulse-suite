@@ -163,7 +163,8 @@ test("directions open the map app on the phone", () => {
 
 test("every bundled picture has a complete credit", () => {
   const root = new URL("../", import.meta.url);
-  const all = ["src", "public", "android/app/src"].flatMap((dir) => readdirSync(new URL(dir, root), { recursive: true }).map((f) => dir + "/" + f.replaceAll("\\", "/")));
+  const all = ["src", "public", "android/app/src"].flatMap((dir) => readdirSync(new URL(dir, root), { recursive: true }).map((f) => dir + "/" + f.replaceAll("\\", "/")))
+    .filter((f) => !f.startsWith("android/app/src/main/assets/public/")); // copies that `cap sync` makes
   const pictures = all.filter((f) => /\.(webp|jpe?g|png|svg|gif|avif|ico)$/i.test(f));
   const credits = new Map(photoCredits.map((c) => [`src/photos/${c.file}.webp`, c]));
   assert.deepEqual(pictures.filter((f) => !credits.has(f)), [], "pictures without a credit");
