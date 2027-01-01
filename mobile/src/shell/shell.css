@@ -475,7 +475,7 @@
   /* Always black on white, so a scanner reads it by day and by night. */
   .qr { position: relative; flex: none; display: grid; justify-items: center; margin: -16px -16px 0; padding-bottom: 14px; background: var(--qr-paper); color: var(--qr-ink); }
   .qr svg { display: block; max-width: 100%; }
-  .qr-id { margin-top: -8px; padding: 0 16px; font: 700 2.5rem/1.1 var(--font-head); letter-spacing: 0.04em; text-align: center; }
+  .qr-id { padding: 0 16px; font: 700 2.5rem/1.1 var(--font-head); letter-spacing: 0.04em; text-align: center; }
   .qr.off svg { opacity: 0.1; }
   .qr.off > [role="status"] { position: absolute; inset: 24px 24px auto; display: grid; gap: 4px; padding: 16px; border: 2px solid var(--qr-ink); border-radius: 18px; background: var(--qr-paper); text-align: center; }
   .qr.off strong { font: 400 2rem/1.1 var(--font-display); }

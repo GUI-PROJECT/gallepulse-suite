@@ -91,7 +91,7 @@ test("food: cuisine, dietary words, reviews, heart and My Trip", async (t) => {
   await page.reload();
   await button(page, "Saved: Test cafe").waitFor();
   await tab(page, "My Trip");
-  await has(page, "Saved places");
+  assert.equal(await page.getByRole("radio", { name: "Saved 1" }).isChecked(), true);
   await has(page, "Test cafe");
   fake.push({ listings: fake.state.listings.filter((p) => p.id !== "cafe") });
   await has(page, "No longer listed");
