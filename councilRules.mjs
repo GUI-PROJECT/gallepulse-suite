@@ -1,5 +1,12 @@
 import { defaults, categories } from "./src/seeds.js";
-import { derive, issued, issueTicket, spots } from "./src/office.js";
+import {
+  derive,
+  issued,
+  issueTicket,
+  placesLeft,
+  spots,
+} from "./src/office.js";
+import { visitorNames } from "./apiAccess.mjs";
 import { validGallery } from "./src/photoRefs.js";
 
 // Classroom simulator. Staff profiles are fictional, not authenticated accounts.
@@ -91,28 +98,170 @@ function validate(d, stored) {
   }
   return true;
 }
-export function project(data, view, alias) {
-  if (view !== "office") {
-    data.listings = data.listings.filter((p) =>
-      ["published", "suspended"].includes(p.status),
-    );
-    data.reviews = data.reviews.filter((r) => r.status === "approved");
-    data.inbox = data.inbox.filter((e) => alias && e.owner === alias);
-    data.tickets = data.tickets.filter((t) => alias && t.holder === alias);
-    for (const k of [
-      "users",
-      "proposals",
-      "history",
-      "aliases",
-      "alerts",
-      "actions",
-    ])
-      data[k] = [];
-    for (const r of data.reviews) delete r.author;
-  }
-  return data;
+// Visitors receive these fields only. Anything new stays private until it is listed here.
+const publicFields = {
+  settings: [
+    "schemaVersion",
+    "generation",
+    "revision",
+    "time",
+    "paused",
+    "demoAnchorMs",
+    "realAnchorMs",
+    "origin",
+    "originCoords",
+    "coast",
+  ],
+  listing:
+    "id name type img other images x y area price hours description tags aliases status featured isNew room available sampleEmail coords precision date slots duration capacity sea spectator".split(
+      " ",
+    ),
+  sea: ["name", "level", "reason", "high", "expiry"],
+  offer: ["place", "radius", "message", "start", "end"],
+  review: ["id", "place", "stars", "comment", "status"],
+};
+const pick = (item, fields) =>
+  Object.fromEntries(
+    fields.filter((k) => item[k] !== undefined).map((k) => [k, item[k]]),
+  );
+
+// The one filter for GET /api/state, the WebSocket and the SSE stream.
+// A stream connection learns the revision only, whoever is connected.
+export function project(data, { office, stream, tickets = [], inbox = [] }) {
+  if (stream) return pick(data, ["generation", "revision"]);
+  if (office) return data;
+  const listings = data.listings
+    .filter((p) => ["published", "suspended"].includes(p.status))
+    .map((p) => ({
+      ...pick(p, publicFields.listing),
+      ...(p.slots
+        ? {
+            placesLeft: Object.fromEntries(
+              p.slots.map((slot) => [slot, placesLeft(data, p, slot)]),
+            ),
+          }
+        : {}),
+    }));
+  const visible = new Set(listings.map((p) => p.id));
+  return {
+    ...pick(data, publicFields.settings),
+    listings,
+    sea: data.sea.map((s) => pick(s, publicFields.sea)),
+    offers: data.offers
+      .filter((o) => visible.has(o.place))
+      .map((o) => pick(o, publicFields.offer)),
+    reviews: data.reviews
+      .filter((r) => r.status === "approved" && visible.has(r.place))
+      .map((r) => pick(r, publicFields.review)),
+    tickets,
+    inbox,
+    // The website expects these lists to exist.
+    users: [],
+    proposals: [],
+    history: [],
+    aliases: [],
+    alerts: [],
+    actions: [],
+  };
 }
 
+// Each record a device created, newest first. Records saved before ownership was stored
+// belong to the device that holds their visitor name.
+const nameFields = { tickets: "holder", inbox: "owner", reviews: "author" };
+function ownedBy(sql, device) {
+  const names = device ? visitorNames(sql, device) : [];
+  return {
+    names,
+    list(data, kind) {
+      if (!device) return [];
+      const owners = new Map(
+        sql("SELECT id,device FROM owners WHERE kind=?", kind).map((row) => [
+          row.id,
+          row.device,
+        ]),
+      );
+      return data[kind].filter((item) =>
+        owners.has(item.id)
+          ? owners.get(item.id) === device
+          : names.includes(item[nameFields[kind]]),
+      );
+    },
+  };
+}
+const own = (sql, kind, id, device) =>
+  sql("INSERT OR IGNORE INTO owners VALUES(?,?,?)", kind, id, device);
+export const ownEnquiry = (sql, id, device) => own(sql, "inbox", id, device);
+
+// State for one visitor. `alias` is the visitor name signed in on the website.
+export function visitorState(data, sql, device, alias) {
+  const mine = ownedBy(sql, device);
+  const signedIn = mine.names.includes(alias);
+  const list = (kind) =>
+    signedIn
+      ? mine.list(data, kind).filter((v) => v[nameFields[kind]] === alias)
+      : [];
+  return project(data, { tickets: list("tickets"), inbox: list("inbox") });
+}
+
+const ticketView = (t) => ({ ...t, qr: "GALLEPULSE:TICKET:" + t.id });
+const reviewView = (r) => pick(r, publicFields.review);
+// The officer's name and closing note stay in the office.
+const alertView = (a) =>
+  pick(
+    a,
+    "id source status started ended spot coords accuracy visitorNote team".split(
+      " ",
+    ),
+  );
+
+// GET /api/my
+export function myRecords(data, sql, device) {
+  derive(data);
+  const mine = ownedBy(sql, device);
+  const tickets = mine.list(data, "tickets");
+  return {
+    generation: data.generation,
+    revision: data.revision,
+    name: mine.names[0] || tickets[0]?.holder || "",
+    tickets: tickets.map((t) => {
+      const status = data.listings.find((p) => p.id === t.eventId)?.status;
+      return {
+        ...ticketView(t),
+        eventStatus: [
+          "published",
+          "suspended",
+          "cancelled",
+          "completed",
+        ].includes(status)
+          ? status
+          : "unavailable",
+      };
+    }),
+    alerts: mine.list(data, "alerts").map(alertView),
+    enquiries: mine.list(data, "inbox"),
+    reviews: mine.list(data, "reviews").map(reviewView),
+  };
+}
+
+// Visitor submissions. Every failure is { status, body: { error: code, message } }.
+const problems = {
+  invalid: 422,
+  unauthorized: 401,
+  request_conflict: 409,
+  rate_limited: 429,
+  demo_full: 429,
+  not_found: 404,
+  not_bookable: 422,
+  suspended: 409,
+  sea_warning: 409,
+  slot_started: 409,
+  sold_out: 409,
+  too_late: 409,
+};
+export const problem = (code, message, more) => ({
+  status: problems[code],
+  body: { error: code, message, ...more },
+});
 const refuse = (code, error) => ({ code, error });
 // Drop control characters and text-direction overrides. Keep the joiners Sinhala needs.
 const clean = (text) =>

@@ -83,7 +83,8 @@ export async function sendAction(route, fields) {
   }
   const result = await response.json();
   if (response.status === 409) await fetchCatalogue();
-  if (!response.ok) throw Error(result.error || "Unable to save record.");
+  if (!response.ok)
+    throw Error(result.message || result.error || "Unable to save record.");
   // The record is saved. A failed refresh must not invite a second submission.
   if (response.status === 201) {
     await fetchCatalogue().catch(() => {});

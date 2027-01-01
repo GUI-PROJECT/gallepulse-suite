@@ -5,6 +5,10 @@ import {
   project,
   applyAction,
   isVisitorAction,
+  visitorState,
+  myRecords,
+  ownEnquiry,
+  problem,
 } from "./councilRules.mjs";
 import {
   isAppOrigin,
@@ -23,6 +27,9 @@ const cookie = (name, value, age) =>
   "; Path=/; Max-Age=" +
   age +
   "; HttpOnly; Secure; SameSite=Lax";
+// A browser identity is always a UUID, so a cookie can never pose as an app device.
+const browserId = (request) =>
+  /^[a-f0-9-]{36}$/.exec(token(request, visitorCookie))?.[0] || "";
 function token(request, name) {
   return (
     request.headers
@@ -74,13 +81,17 @@ export class CouncilDemo extends DurableObject {
     );
     const devices = deviceTokens(sql);
     if (app && !appMayUse(route, request.method, view))
-      return json({ error: "Visitor app access only." }, 403);
+      return json(
+        { error: "forbidden", message: "Visitor app access only." },
+        403,
+      );
     const bearer = await devices.identify(request.headers.get("Authorization"));
+    const reply = ({ status, body }) => json(body, status);
     if (bearer === "" && route !== "device")
-      return json({ error: "Register this device again." }, 401);
+      return reply(problem("unauthorized", "Register this device again."));
     // Cookies identify the website only. An app or token request never uses them.
     const cookies = !app && bearer === null;
-    const device = bearer || (cookies ? token(request, visitorCookie) : "");
+    const device = bearer || (cookies ? browserId(request) : "");
     const staff = cookies ? token(request, staffCookie) : "";
     const owns = (alias) =>
       !!(
@@ -139,7 +150,7 @@ export class CouncilDemo extends DurableObject {
         Date.now(),
       ).length;
     if ((view === "office" || route === "commit") && !signedIn)
-      return json({ error: "Unlock the council office." }, 401);
+      return reply(problem("unauthorized", "Unlock the council office."));
     const read = () => {
       const stored = this.db
         .exec("SELECT content FROM demo WHERE id=1")
@@ -156,9 +167,26 @@ export class CouncilDemo extends DurableObject {
         json,
       });
     if (route === "state" && request.method === "GET") {
+      if (view === "office") return json(project(read(), { office: true }));
       const alias = request.headers.get("x-gp-alias");
-      return json(project(read(), view, owns(alias) ? alias : ""));
+      return json(visitorState(read(), sql, device, alias));
     }
+    if (route === "my" && request.method === "GET")
+      return bearer
+        ? json(myRecords(read(), sql, bearer))
+        : reply(problem("unauthorized", "Register this device first."));
+    const fits = (content) =>
+      new TextEncoder().encode(content).length <= 720000;
+    const store = (content) =>
+      this.db.exec("INSERT OR REPLACE INTO demo VALUES(1,?)", content);
+    const announce = (data) => {
+      const { revision } = project(data, { stream: true });
+      for (const ws of this.ctx.getWebSockets()) {
+        try {
+          ws.send(String(revision));
+        } catch {}
+      }
+    };
     if (
       request.method !== "POST" ||
       request.headers.get("content-type") !== "application/json"
@@ -198,7 +226,7 @@ export class CouncilDemo extends DurableObject {
           );
         if (typeof body.owner !== "string" && body.owner != null)
           return json({ error: "Invalid alias." }, 400);
-        if (aliasTaken(old, route, body.owner, owns))
+        if (aliasTaken(old, sql, route, body.owner, owns))
           return json(
             {
               error:
@@ -239,19 +267,16 @@ export class CouncilDemo extends DurableObject {
       if (result.error) return json({ error: result.error }, result.code);
       if (!result.duplicate) {
         const content = JSON.stringify(result.data);
-        if (new TextEncoder().encode(content).length > 720000)
+        if (!fits(content))
           return json(
             { error: "Reset the sample catalogue to free space." },
             413,
           );
-        this.db.exec("INSERT OR REPLACE INTO demo VALUES(1,?)", content);
+        store(content);
         if (route === "alias")
           sql("INSERT OR IGNORE INTO visitors VALUES(?,?)", body.owner, device);
-        for (const ws of this.ctx.getWebSockets()) {
-          try {
-            ws.send(String(result.data.revision));
-          } catch {}
-        }
+        if (route === "enquiry") ownEnquiry(sql, body.actionId, device);
+        announce(result.data);
       }
       if (result.created) return json(result.created, 201);
       return json({ ok: true });
@@ -276,7 +301,10 @@ export default {
         origin !== url.origin &&
         !app
       )
-        return json({ error: "Same-origin requests only." }, 403);
+        return json(
+          { error: "forbidden", message: "Same-origin requests only." },
+          403,
+        );
       const reply = await env.DEMOS.get(
         env.DEMOS.idFromName("shared-council-v1"),
       ).fetch(request);

@@ -4,6 +4,7 @@ const appOrigins =
   /^(?:https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d{1,5})?|capacitor:\/\/localhost)$/;
 const visitorRoutes = {
   state: "GET",
+  my: "GET",
   stream: "GET",
   device: "POST",
   alias: "POST",
@@ -34,15 +35,27 @@ export const preflightHeaders = (origin) => ({
 export const appMayUse = (route, method, view) =>
   view !== "office" &&
   ((Object.hasOwn(visitorRoutes, route) && visitorRoutes[route] === method) ||
+    (method === "POST" && /^sos\/[^/]+\/cancel$/.test(route)) ||
     (method === "GET" && route.startsWith("photos/")));
 
-// A visitor name belongs to the first device that claims it.
-export const aliasTaken = (data, route, owner, owns) =>
+// A visitor name belongs to the first device that claims it. A booking name claims nothing.
+export const aliasTaken = (data, sql, route, owner, owns) =>
   !!owner &&
   !owns(owner) &&
   (route !== "alias" ||
     data.aliases.includes(owner) ||
-    data.tickets.some((t) => t.holder === owner));
+    data.tickets.some(
+      (t) =>
+        t.holder === owner &&
+        !sql("SELECT 1 FROM owners WHERE kind='tickets' AND id=?", t.id).length,
+    ));
+
+// Visitor names claimed by a device, newest first.
+export const visitorNames = (sql, device) =>
+  sql(
+    "SELECT alias FROM visitors WHERE device=? ORDER BY rowid DESC",
+    device,
+  ).map((row) => row.alias);
 
 // The visitor name behind a booking, SOS or review. Only a booking requires one.
 export function visitorOwner(sql, route, device, body, active) {
@@ -86,6 +99,16 @@ export function deviceTokens(sql) {
   sql(
     "CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY,expires INTEGER NOT NULL)",
   );
+  // Who created each record. Device ids are token hashes, so they never enter the catalogue.
+  sql(
+    "CREATE TABLE IF NOT EXISTS owners(kind TEXT,id TEXT,device TEXT NOT NULL,PRIMARY KEY(kind,id))",
+  );
+  sql(
+    "CREATE TABLE IF NOT EXISTS requests(device TEXT,route TEXT,id TEXT,content TEXT,status INTEGER,reply TEXT,created INTEGER,PRIMARY KEY(device,route,id))",
+  );
+  sql(
+    "CREATE TABLE IF NOT EXISTS limits(device TEXT,route TEXT,start INTEGER,used INTEGER,PRIMARY KEY(device,route))",
+  );
   return {
     async issue() {
       const token = Array.from(
@@ -96,9 +119,9 @@ export function deviceTokens(sql) {
       const expires = Date.now() + lifetime;
       sql("DELETE FROM devices WHERE expires<=?", Date.now());
       sql("INSERT INTO devices VALUES(?,?)", id, expires);
-      // Bound anonymous registrations without removing a device that owns a name.
+      // Bound anonymous registrations without removing a device that owns a name or record.
       sql(
-        "DELETE FROM devices WHERE rowid<=(SELECT MAX(rowid) FROM devices)-? AND NOT EXISTS(SELECT 1 FROM visitors WHERE device=devices.id)",
+        "DELETE FROM devices WHERE rowid<=(SELECT MAX(rowid) FROM devices)-? AND NOT EXISTS(SELECT 1 FROM visitors WHERE device=devices.id) AND NOT EXISTS(SELECT 1 FROM owners WHERE device=devices.id)",
         idleDevices,
       );
       return { token, expires };

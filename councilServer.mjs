@@ -5,6 +5,10 @@ import {
   project,
   applyAction,
   isVisitorAction,
+  visitorState,
+  myRecords,
+  ownEnquiry,
+  problem,
 } from "./councilRules.mjs";
 import {
   isAppOrigin,
@@ -23,10 +27,9 @@ export function councilServer() {
   return {
     name: "gallepulse-local-office",
     configurePreviewServer(server) {
+      const test = process.env.GP_TEST_DB;
       const path =
-        process.env.GP_TEST_DB === "memory"
-          ? ":memory:"
-          : ".local/council.sqlite";
+        test === "memory" ? ":memory:" : test || ".local/council.sqlite";
       mkdirSync(".local", { recursive: true });
       const db = new DatabaseSync(path);
       db.exec(
@@ -55,6 +58,8 @@ export function councilServer() {
         for (const s of streams)
           s.write("data: " + JSON.stringify(data) + "\n\n");
       }
+      const announce = (data) => push(project(data, { stream: true }));
+      const catalogue = () => JSON.parse(read.get().content);
       server.middlewares.use(async (req, res, next) => {
         if (req.headers.host !== "127.0.0.1:" + req.socket.localPort) {
           res.writeHead(403);
@@ -83,6 +88,7 @@ export function councilServer() {
           res.writeHead(status, { "Content-Type": "application/json" });
           res.end(JSON.stringify(data));
         };
+        const reply = ({ status, body }) => send(status, body);
         const origin = req.headers.origin;
         const self = "http://" + req.headers.host;
         const app = isAppOrigin(origin, self);
@@ -91,33 +97,46 @@ export function councilServer() {
           return res.end();
         }
         if (origin && origin !== self && !app)
-          return send(403, { error: "Local requests only." });
+          return send(403, {
+            error: "forbidden",
+            message: "Local requests only.",
+          });
         const route = url.pathname.slice(5);
         if (app) {
           for (const [name, value] of Object.entries(corsHeaders(origin)))
             res.setHeader(name, value);
           if (!appMayUse(route, req.method, req.headers["x-gp-view"]))
-            return send(403, { error: "Visitor app access only." });
+            return send(403, {
+              error: "forbidden",
+              message: "Visitor app access only.",
+            });
         }
         const device = await devices.identify(req.headers.authorization);
         if (device === "" && route !== "device")
-          return send(401, { error: "Register this device again." });
+          return reply(problem("unauthorized", "Register this device again."));
         if (req.method === "POST" && route === "device")
           return send(200, await devices.issue());
-        // The local website keeps its simulated identity. App and token requests must own the name.
-        const verified = app || !!device;
-        // Its cookie only links a browser to bookings, alerts and reviews.
+        const office = req.headers["x-gp-view"] === "office";
+        if (device && (office || route === "commit"))
+          return reply(problem("unauthorized", "Unlock the council office."));
+        // The website is identified by its cookie. An app or token request never uses one.
         const session = device || (app ? "" : cookieDevice(req));
         const owns = (alias) =>
           !!(
-            device &&
+            session &&
             alias &&
             sql(
               "SELECT 1 FROM visitors WHERE alias=? AND device=?",
               alias,
-              device,
+              session,
             ).length
           );
+        // Names saved before this server recorded owners, or cleared by a reset, go to the
+        // first browser that uses them.
+        const adopt = (alias) => {
+          if (!device && session && /^[a-z0-9_]{3,20}$/.test(alias ?? ""))
+            sql("INSERT OR IGNORE INTO visitors VALUES(?,?)", alias, session);
+        };
         if (req.method === "GET" && route === "stream") {
           res.writeHead(200, {
             "Content-Type": "text/event-stream",
@@ -130,15 +149,15 @@ export function councilServer() {
           return;
         }
         if (req.method === "GET" && route === "state") {
-          const data = JSON.parse(read.get().content);
+          if (office) return send(200, project(catalogue(), { office }));
           const alias = req.headers["x-gp-alias"];
-          project(
-            data,
-            req.headers["x-gp-view"],
-            !verified || owns(alias) ? alias : "",
-          );
-          return send(200, data);
+          adopt(alias);
+          return send(200, visitorState(catalogue(), sql, session, alias));
         }
+        if (req.method === "GET" && route === "my")
+          return device
+            ? send(200, myRecords(catalogue(), sql, device))
+            : reply(problem("unauthorized", "Register this device first."));
         if (
           req.method !== "POST" ||
           req.headers["content-type"] !== "application/json"
@@ -161,17 +180,24 @@ export function councilServer() {
           }
           db.exec("BEGIN IMMEDIATE");
           inTransaction = true;
-          const old = JSON.parse(read.get().content);
+          const old = catalogue();
           const abort = (code, error) => {
             db.exec("ROLLBACK");
             inTransaction = false;
             return send(code, { error });
           };
-          if (verified && ["alias", "enquiry"].includes(route)) {
-            if (!device) return abort(401, "Register this device first.");
+          if (["alias", "enquiry"].includes(route)) {
+            if (!session)
+              return abort(
+                401,
+                app
+                  ? "Register this device first."
+                  : "Allow cookies and reload.",
+              );
             if (typeof body.owner !== "string" && body.owner != null)
               return abort(400, "Invalid alias.");
-            if (aliasTaken(old, route, body.owner, owns))
+            adopt(body.owner);
+            if (aliasTaken(old, sql, route, body.owner, owns))
               return abort(
                 403,
                 "Choose another visitor name. This one belongs to another device.",
@@ -212,16 +238,19 @@ export function councilServer() {
               "Demo is full. Export the activity log before resetting.",
             );
           write.run(content);
-          if (body.reset) sql("DELETE FROM visitors");
+          if (body.reset)
+            for (const table of ["visitors", "owners", "requests"])
+              sql("DELETE FROM " + table);
           if (session && route === "alias")
             sql(
               "INSERT OR IGNORE INTO visitors VALUES(?,?)",
               body.owner,
               session,
             );
+          if (route === "enquiry") ownEnquiry(sql, body.actionId, session);
           db.exec("COMMIT");
           inTransaction = false;
-          push({ generation: data.generation, revision: data.revision });
+          announce(data);
           if (result.created) return send(201, result.created);
           return send(200, { ok: true });
         } catch (e) {

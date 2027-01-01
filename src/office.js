@@ -29,6 +29,8 @@ export function issued(d, id, slot) {
     )
     .reduce((n, t) => n + t.quantity, 0);
 }
+export const placesLeft = (d, event, slot) =>
+  Math.max(0, event.capacity - issued(d, event.id, slot));
 export function issueTicket(d, eventId, slot, holder, quantity) {
   const event = d.listings.find((v) => v.id === eventId);
   if (
@@ -47,7 +49,7 @@ export function issueTicket(d, eventId, slot, holder, quantity) {
     !holder ||
     !Number.isInteger(quantity) ||
     quantity < 1 ||
-    issued(d, eventId, slot) + quantity > event.capacity
+    quantity > placesLeft(d, event, slot)
   )
     throw Error("Check visitor, quantity and available seats.");
   const pass = {
