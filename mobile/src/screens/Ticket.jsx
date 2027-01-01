@@ -3,8 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { EmptyState, LineRow, Message, Skeleton } from "../ui";
 import { useData } from "../data/store";
 import { galleTime, usePublic } from "../data/view";
-import { longDay } from "../data/when";
-import { people, stateOf, TicketState } from "../parts/TicketCard";
+import { dayWords, people, stateOf, TicketState } from "../parts/TicketCard";
 import { explore } from "./Tabs";
 
 // 25 squares for the code and 4 white ones on each side. Each square is a whole
@@ -39,17 +38,17 @@ export default function Ticket({ part }) {
         {!state.usable && <p role="status"><strong>{state.words}</strong>{state.why && <span>{state.why}</span>}</p>}
         <p className="qr-id">{ticket.id}</p>
       </div>
-      <div className="grid gap-2">
-        {state.usable && <div role="status"><TicketState state={state} /></div>}
-        <h1 className="place-name">{ticket.name}</h1>
-      </div>
       {stale > 0 && (
         <Message kind="offline" title={`Saved copy. Last checked ${galleTime(stale)}`}>
           {own ? "Staff can still scan it." : "GallePulse no longer links it to this phone. Staff must check it."}
         </Message>
       )}
+      <div className="grid gap-2">
+        {state.usable && <div role="status"><TicketState state={state} /></div>}
+        <h1 className="ticket-name">{ticket.name}</h1>
+      </div>
       <div>
-        <LineRow big={ticket.slot} title={longDay(ticket.date)} note={ticket.venue} />
+        <LineRow big={ticket.slot} title={dayWords(ticket.date, data)} note={ticket.venue} />
         <LineRow title={ticket.holder} note="Name" value={people(ticket.quantity)} />
       </div>
       <p className="small muted">To change or cancel, contact the GallePulse desk.</p>

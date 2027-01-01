@@ -27,6 +27,12 @@ The visitor app. Rules are in `CLAUDE.md`, the look is in `DESIGN.md`, the backe
 - `src/data/spots.js` joins pins, `src/data/map.js` keeps the view between tabs.
 - `src/data/events.js` decides the groups, filters and what can be booked. "This week" ends on Sunday. `/api/state` leaves out cancelled events, so those come only from the visitor's own tickets.
 
+## Booking and tickets
+- `src/data/booking.js` keeps one booking at a time. The `requestId` and the details are saved as `booking@<server>` before sending, and go out unchanged until the server gives a clear answer. `src/data/bookable.js` says which answers are clear.
+- The server knows a `requestId` only together with the phone's token. A booking is therefore never sent again after the phone got a new token; the visitor is told to ask the desk.
+- Admin check-in accepts `GALLEPULSE:TICKET:<id>` (the `qr` field) or the id alone.
+- `tests/local.mjs` copies `.local/council.sqlite` to a temporary folder, runs the real backend on the copy, deletes it, and fails if the real file changed.
+
 ## Android
 - App id `lk.gallepulse.visitor`, name GallePulse. Capacitor 9.2.1 (core, android, cli), with App 9.0.3, Geolocation 9.0.1, Keyboard 9.0.0, Preferences 9.0.3 and Splash Screen 9.0.3.
 - Android 8 (SDK 26) or newer, target SDK 37, WebView 111 or newer. Older WebViews see `public/webview.html`.

@@ -69,5 +69,15 @@ Real Galle places. The photo's own soft colour holds the space, then it fades in
 - The next event is the photo card with the time in `display`. The rest are line rows with a large time.
 - State under the name: ticket "18 places left", eye "Watching only", struck circle "Full", crossed calendar "Suspended" with its reason.
 
+## Booking
+- One sheet, three steps: Book, Check, Your ticket. Times are large rows; one that cannot be chosen is grey and says why.
+- An unknown answer is a calm grey message with a turning icon, never an error. The form is locked until we know.
+- The ticket slides out of a `primary` slot in 300 ms.
+
+## Tickets
+- Paper card with a low photo strip. The first ticket has the main button. Past tickets have no photo.
+- The QR is `qr-ink` on `qr-paper` in both themes, 250 wide at 360, with 4 white squares on every side and nothing in them. The reference is under it in 2.5rem.
+- A ticket that cannot be used has a faded code with the reason on top.
+
 ## Movement
 160 ms for taps, 240 ms for pages and sheets, `cubic-bezier(.2,.7,.2,1)`. Forward comes from the right, back from the left, sheets from below. SOS and sea warnings do not move. The Day to Night fade is 1 second. Reduced motion removes all of it.

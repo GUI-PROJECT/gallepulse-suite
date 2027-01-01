@@ -92,13 +92,13 @@ export function Chip({ on, onClick, children }) {
 }
 
 const messages = {
-  info: Info, done: CircleCheck, warn: TriangleAlert, error: CircleAlert, offline: WifiOff,
+  info: Info, done: CircleCheck, warn: TriangleAlert, error: CircleAlert, offline: WifiOff, wait: LoaderCircle,
 };
 export function Message({ kind = "info", title, children, action }) {
   const Icon = messages[kind];
   return (
     <div className={"message " + kind} role={kind === "error" ? "alert" : "status"}>
-      <Icon size={22} aria-hidden="true" />
+      <Icon className={kind === "wait" ? "spin" : undefined} size={22} aria-hidden="true" />
       <div>
         <strong>{title}</strong>
         {children && <p>{children}</p>}

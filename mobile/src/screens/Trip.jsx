@@ -24,7 +24,7 @@ function Tickets({ tickets, old, data }) {
   const { problem, mineFailed, mineAt } = useData();
   const pending = useBooking((s) => s.pending);
   const { next, past } = sortTickets(tickets, (t) => stateOf(t, data));
-  const card = ({ ticket }, i, list) => <TicketCard key={ticket.id} {...{ ticket, data }} main={list === next && i === 0} onOpen={() => toTicket(ticket.id)} />;
+  const card = ({ ticket }, i, list) => <TicketCard key={ticket.id} {...{ ticket, data }} main={list === next && i === 0} small={list === past} onOpen={() => toTicket(ticket.id)} />;
   return (
     <>
       {pending && (

@@ -17,7 +17,7 @@ export function ticketState(ticket, data, sea) {
   if (ticket.eventStatus === "suspended") return { kind: "suspended", usable: false, words: "Event suspended", why: whyOff({ status: "suspended" }, sea) };
   if (ticket.eventStatus === "unavailable") return { kind: "unlisted", usable: false, words: "Event not listed", why: "Ask the GallePulse desk." };
   if (status === "upcoming") return { kind: "soon", usable: true, words: "Check-in opens " + moment(ticket.validFrom, ms) };
-  return { kind: "ready", usable: true, words: "Ready to use" };
+  return { kind: "ready", usable: true, words: "Ready to use until " + moment(ticket.expiresAt, ms) };
 }
 const past = ["used", "ended"];
 /* The next ticket first. What is over goes below, the newest first. */

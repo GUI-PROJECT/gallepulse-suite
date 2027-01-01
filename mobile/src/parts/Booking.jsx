@@ -99,7 +99,7 @@ function Check({ event, draft, stop, notice, phase, busy, problem }) {
         <LineRow icon={Banknote} title={moneyText(total)} note="Demo payment: no money is charged" />
       </div>
       {checking && (
-        <Message title="We are checking your booking">It may already be saved, so please do not book again. We keep asking until we know.</Message>
+        <Message kind="wait" title="We are checking your booking">It may already be saved, so please do not book again. We keep asking until we know.</Message>
       )}
       {!locked && notice}
       <div className="sheet-foot">
@@ -139,17 +139,22 @@ function Booking({ data, leave }) {
     <Message
       kind={["offline"].includes(stop.code) ? "offline" : "error"}
       title={title}
-      action={fewer && <Button kind="quiet" onClick={() => changeDraft(kept.id, { quantity: stop.placesLeft })}>Book {stop.placesLeft}</Button>}
+      action={fewer && <Button kind="quiet" onClick={() => changeDraft(kept.id, { quantity: stop.placesLeft })}>Change to {stop.placesLeft}</Button>}
     >
       {text}
     </Message>
   ) : problem ? (
     <Message kind="offline" title="Booking needs the internet" action={<TryAgain />}>Your details are kept here.</Message>
   ) : null;
-  const shared = { event, draft, notice, stop: live };
+  const shared = { event, draft, notice, stop: live ?? (["sold_out", "slot_started"].includes(stop?.code) ? stop : null) };
+  // The reason is always in view, also with large text.
+  const said = phase === "checking" ? "checking" : title;
+  useEffect(() => {
+    if (said) top.current.closest("dialog").querySelector(".message")?.scrollIntoView({ block: "center" });
+  }, [said]);
   return (
     <>
-      <p ref={top} tabIndex={-1} className="step-name">{event.name}</p>
+      <p ref={top} tabIndex={-1} className={step === "ticket" ? "sr-only" : "step-name"}>{event.name}</p>
       {step === "ticket" ? (
         <>
           <div className="printer">

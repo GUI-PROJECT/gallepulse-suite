@@ -155,7 +155,7 @@ test("fewer places than asked, a new id for a new choice, and a started time", a
   await bookButton(page).click();
   await sheet(page).getByText("Only 2 places left").waitFor();
   assert.equal(desk.tickets("Few").length, 0);
-  await sheet(page).getByRole("button", { name: "Book 2" }).click();
+  await sheet(page).getByRole("button", { name: "Change to 2" }).click();
   await bookButton(page).click();
   await printed(page);
   assert.equal(new Set(line.sent.map((s) => s.requestId)).size, 2);

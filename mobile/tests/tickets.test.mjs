@@ -33,7 +33,7 @@ test("the state of a ticket, and which comes first", () => {
   const data = (time) => ({ demoAnchorMs: galle(time), paused: true });
   const ticket = (id, more) => ({ id, status: "active", eventStatus: "published", validFrom: galle("16:45"), expiresAt: galle("17:30"), ...more });
   const say = (more, time = "16:50") => { const s = ticketState(ticket("T", more), data(time)); return [s.words, s.usable]; };
-  assert.deepEqual(say({}), ["Ready to use", true]);
+  assert.deepEqual(say({}), ["Ready to use until 17:30", true]);
   assert.deepEqual(say({}, "16:10"), ["Check-in opens 16:45", true]);
   assert.deepEqual(say({}, "18:00"), ["Expired", false]);
   assert.deepEqual(say({ status: "used", usedAt: galle("16:32") }), ["Used at 16:32", false]);

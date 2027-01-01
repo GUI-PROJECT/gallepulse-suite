@@ -4,9 +4,11 @@ import { slotState } from "./events.js";
 import { slotsOf } from "./when.js";
 
 export const maxName = 60;
+// "On now" is good news in a list, but here it means too late.
+const startedOr = (slot, state) => (state.kind === "now" ? { kind: "past", words: "Already started" } : state);
 /* Each time of an event with its state and the places left. */
 export const choicesOf = (event, sea, ms) =>
-  slotsOf(event, ms).map((s) => ({ ...s, now: slotState(event, s, sea), left: event.placesLeft?.[s.slot] ?? event.capacity }));
+  slotsOf(event, ms).map((s) => ({ ...s, now: startedOr(s, slotState(event, s, sea)), left: event.placesLeft?.[s.slot] ?? event.capacity }));
 export const isOpen = (choice) => choice?.now.kind === "book";
 export const canBook = (event, sea, ms) => event?.status === "published" && choicesOf(event, sea, ms).some(isOpen);
 /* Money for the whole booking, or null when the price is not a number. */

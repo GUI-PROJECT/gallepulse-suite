@@ -441,6 +441,7 @@
   .event-state.off { color: var(--accent); }
 }
 @layer components {
+  .sheet-foot .button { padding-inline: 16px; font-size: min(1rem, 5.6vw); }
   .step-name { margin-top: -12px; color: var(--muted); font-weight: 600; outline: none; }
   .between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .between > span { display: grid; }
@@ -478,6 +479,8 @@
   .qr-id { padding: 0 16px; font: 700 2.5rem/1.1 var(--font-head); letter-spacing: 0.04em; text-align: center; }
   .qr.off svg { opacity: 0.1; }
   .qr.off > [role="status"] { position: absolute; inset: 24px 24px auto; display: grid; gap: 4px; padding: 16px; border: 2px solid var(--qr-ink); border-radius: 18px; background: var(--qr-paper); text-align: center; }
+  .qr + .grid, .qr + .message { margin-top: -10px; }
+  .ticket-name { font-size: 1.875rem; }
   .qr.off strong { font: 400 2rem/1.1 var(--font-display); }
 }
 @keyframes printed { from { transform: translateY(-100%); } }
