@@ -51,6 +51,7 @@ const offline = document
       "</style>",
   )
   .replaceAll('href="/', 'href="./')
+  .replaceAll('src="/', 'src="./')
   .replace(
     "</body>",
     () =>

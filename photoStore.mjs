@@ -92,16 +92,15 @@ export async function photosRequest({
     return json({ id });
   }
   const id = route.slice("photos/".length);
-  if (
+  const listed =
     request.method === "GET" &&
     isUpload(id) &&
-    (staff ||
-      read().listings.some(
-        (p) =>
-          ["published", "suspended"].includes(p.status) &&
-          galleryIds(p).includes(id),
-      ))
-  ) {
+    read().listings.some(
+      (p) =>
+        ["published", "suspended"].includes(p.status) &&
+        galleryIds(p).includes(id),
+    );
+  if (request.method === "GET" && isUpload(id) && (staff || listed)) {
     const [row] = sql("SELECT body FROM pictures WHERE id=?", id);
     if (row)
       return new Response(row.body, {
@@ -109,7 +108,10 @@ export async function photosRequest({
           "Content-Type": "image/webp",
           "X-Content-Type-Options": "nosniff",
           "Cache-Control": "private, no-store",
-          "Cross-Origin-Resource-Policy": "same-origin",
+          // The app shows published photos in <img>, which sends no Origin header.
+          "Cross-Origin-Resource-Policy": listed
+            ? "cross-origin"
+            : "same-origin",
         },
       });
   }

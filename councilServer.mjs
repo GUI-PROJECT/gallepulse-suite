@@ -1,6 +1,14 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdirSync } from "node:fs";
 import { seed, project, applyAction } from "./councilRules.mjs";
+import {
+  isAppOrigin,
+  corsHeaders,
+  preflightHeaders,
+  appMayUse,
+  aliasTaken,
+  deviceTokens,
+} from "./apiAccess.mjs";
 export function councilServer() {
   return {
     name: "gallepulse-local-office",
@@ -19,6 +27,8 @@ export function councilServer() {
       );
       const read = db.prepare("SELECT content FROM catalogue WHERE id=1");
       const write = db.prepare("UPDATE catalogue SET content=? WHERE id=1");
+      const sql = (query, ...args) => db.prepare(query).all(...args);
+      const devices = deviceTokens(sql);
       const html = readFileSync("dist/index.html", "utf8").replace(
         "<head>",
         '<head><meta name="gp-server" content="local">',
@@ -55,12 +65,39 @@ export function councilServer() {
           res.writeHead(status, { "Content-Type": "application/json" });
           res.end(JSON.stringify(data));
         };
-        if (
-          req.headers.origin &&
-          req.headers.origin !== "http://" + req.headers.host
-        )
+        const origin = req.headers.origin;
+        const self = "http://" + req.headers.host;
+        const app = isAppOrigin(origin, self);
+        if (app && req.method === "OPTIONS") {
+          res.writeHead(204, preflightHeaders(origin));
+          return res.end();
+        }
+        if (origin && origin !== self && !app)
           return send(403, { error: "Local requests only." });
         const route = url.pathname.slice(5);
+        if (app) {
+          for (const [name, value] of Object.entries(corsHeaders(origin)))
+            res.setHeader(name, value);
+          if (!appMayUse(route, req.method, req.headers["x-gp-view"]))
+            return send(403, { error: "Visitor app access only." });
+        }
+        const device = await devices.identify(req.headers.authorization);
+        if (device === "" && route !== "device")
+          return send(401, { error: "Register this device again." });
+        if (req.method === "POST" && route === "device")
+          return send(200, await devices.issue());
+        // The local website keeps its simulated identity. App and token requests must own the name.
+        const verified = app || !!device;
+        const owns = (alias) =>
+          !!(
+            device &&
+            alias &&
+            sql(
+              "SELECT 1 FROM visitors WHERE alias=? AND device=?",
+              alias,
+              device,
+            ).length
+          );
         if (req.method === "GET" && route === "stream") {
           res.writeHead(200, {
             "Content-Type": "text/event-stream",
@@ -74,7 +111,12 @@ export function councilServer() {
         }
         if (req.method === "GET" && route === "state") {
           const data = JSON.parse(read.get().content);
-          project(data, req.headers["x-gp-view"], req.headers["x-gp-alias"]);
+          const alias = req.headers["x-gp-alias"];
+          project(
+            data,
+            req.headers["x-gp-view"],
+            !verified || owns(alias) ? alias : "",
+          );
           return send(200, data);
         }
         if (
@@ -105,6 +147,16 @@ export function councilServer() {
             inTransaction = false;
             return send(code, { error });
           };
+          if (verified && ["alias", "enquiry"].includes(route)) {
+            if (!device) return abort(401, "Register this device first.");
+            if (typeof body.owner !== "string" && body.owner != null)
+              return abort(400, "Invalid alias.");
+            if (aliasTaken(old, route, body.owner, owns))
+              return abort(
+                403,
+                "Choose another visitor name. This one belongs to another device.",
+              );
+          }
           const result = applyAction(
             old,
             route,
@@ -125,6 +177,13 @@ export function councilServer() {
               "Demo is full. Export the activity log before resetting.",
             );
           write.run(content);
+          if (body.reset) sql("DELETE FROM visitors");
+          if (device && route === "alias")
+            sql(
+              "INSERT OR IGNORE INTO visitors VALUES(?,?)",
+              body.owner,
+              device,
+            );
           db.exec("COMMIT");
           inTransaction = false;
           push({ generation: data.generation, revision: data.revision });

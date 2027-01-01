@@ -56,6 +56,18 @@ The browser requests the current catalogue through GET /api/state, listens on /a
 
 For verification, run `node tests/server.mjs` after building. It uses isolated profiles and a fresh in-memory test server on port 5181. With the 5180 server running, `node tests/officeMotion.mjs` checks normal motion in both themes plus a reduced-motion phone fallback. Use the original 5176 dev server for the other tests below.
 
+## Mobile app API access
+
+Both servers accept cross-origin requests from `https://localhost`, `http://localhost`, `capacitor://localhost` and local development ports. These origins can use visitor routes only. Staff routes return 403 and cookies are ignored. The website, office and desktop app keep their same-origin cookies.
+
+1. `POST /api/device` returns `{ token, expires }`. The token lasts one year and the server stores only its hash.
+2. Send `Authorization: Bearer <token>` with `/api/alias`, `/api/enquiry` and `/api/state`. A visitor name belongs to the device that first claims it. A 401 means the device must register again.
+3. `/api/stream` carries revision numbers only and needs no token.
+
+Set `VITE_API_BASE_URL` to the server origin when building a mobile client. Add `VITE_API_MODE=local` for the local server. Leave both unset for the website, office and desktop builds.
+
+Run `node tests/access.mjs local` after `npm run build` and `node tests/access.mjs worker` after `npm run build:cloud`. The second command downloads Wrangler if needed and runs the Worker locally.
+
 ## Development
 
 Use Node.js 24 and npm in this folder. Run `npm ci` for a fresh install, then `npm run dev` and visit the printed local address at `/web`. The root URL also shows the homepage. Run `npm run lint`, `npm run build` and `npm test`. The tests use installed Google Chrome and Playwright. A rebuild regenerates dist, including the offline preview.

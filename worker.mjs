@@ -1,6 +1,14 @@
 import { photosRequest } from "./photoStore.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { seed, project, applyAction } from "./councilRules.mjs";
+import {
+  isAppOrigin,
+  corsHeaders,
+  preflightHeaders,
+  appMayUse,
+  aliasTaken,
+  deviceTokens,
+} from "./apiAccess.mjs";
 
 const cookie = (name, value, age) =>
   name +
@@ -50,17 +58,24 @@ export class CouncilDemo extends DurableObject {
     await this.ctx.storage.deleteAll();
   }
   async fetch(request) {
-    const route = new URL(request.url).pathname.slice(5);
+    const url = new URL(request.url);
+    const route = url.pathname.slice(5);
     const view = request.headers.get("x-gp-view");
-    const device = token(request, visitorCookie);
-    const staff = token(request, staffCookie);
+    const app = isAppOrigin(request.headers.get("Origin"), url.origin);
     const sql = (...args) => this.db.exec(...args).toArray();
     sql(
       "CREATE TABLE IF NOT EXISTS sessions(token TEXT PRIMARY KEY,expires INTEGER)",
     );
-    sql(
-      "CREATE TABLE IF NOT EXISTS visitors(alias TEXT PRIMARY KEY,device TEXT)",
-    );
+    const devices = deviceTokens(sql);
+    if (app && !appMayUse(route, request.method, view))
+      return json({ error: "Visitor app access only." }, 403);
+    const bearer = await devices.identify(request.headers.get("Authorization"));
+    if (bearer === "" && route !== "device")
+      return json({ error: "Register this device again." }, 401);
+    // Cookies identify the website only. An app or token request never uses them.
+    const cookies = !app && bearer === null;
+    const device = bearer || (cookies ? token(request, visitorCookie) : "");
+    const staff = cookies ? token(request, staffCookie) : "";
     const owns = (alias) =>
       !!(
         device &&
@@ -77,6 +92,8 @@ export class CouncilDemo extends DurableObject {
       server.send("ready");
       return new Response(null, { status: 101, webSocket: client });
     }
+    if (route === "device" && request.method === "POST")
+      return json(await devices.issue());
     if (route === "logout" && request.method === "POST") {
       sql("DELETE FROM sessions WHERE token=?", staff);
       return json({ ok: true }, 200, {
@@ -164,16 +181,18 @@ export class CouncilDemo extends DurableObject {
             { error: "Please keep each field within 500 characters." },
             400,
           );
-        if (!device) return json({ error: "Allow cookies and reload." }, 401);
+        if (!device)
+          return json(
+            {
+              error: app
+                ? "Register this device first."
+                : "Allow cookies and reload.",
+            },
+            401,
+          );
         if (typeof body.owner !== "string" && body.owner != null)
           return json({ error: "Invalid alias." }, 400);
-        if (
-          body.owner &&
-          !owns(body.owner) &&
-          (route !== "alias" ||
-            old.aliases.includes(body.owner) ||
-            old.tickets.some((t) => t.holder === body.owner))
-        )
+        if (aliasTaken(old, route, body.owner, owns))
           return json(
             {
               error:
@@ -223,14 +242,27 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/")) {
+      const origin = request.headers.get("Origin");
+      const app = isAppOrigin(origin, url.origin);
+      if (app && request.method === "OPTIONS")
+        return new Response(null, {
+          status: 204,
+          headers: preflightHeaders(origin),
+        });
       if (
         (request.method !== "GET" || request.headers.has("Upgrade")) &&
-        request.headers.get("Origin") !== url.origin
+        origin !== url.origin &&
+        !app
       )
         return json({ error: "Same-origin requests only." }, 403);
-      return env.DEMOS.get(env.DEMOS.idFromName("shared-council-v1")).fetch(
-        request,
-      );
+      const reply = await env.DEMOS.get(
+        env.DEMOS.idFromName("shared-council-v1"),
+      ).fetch(request);
+      if (!app || reply.webSocket) return reply;
+      const shared = new Response(reply.body, reply);
+      for (const [name, value] of Object.entries(corsHeaders(origin)))
+        shared.headers.set(name, value);
+      return shared;
     }
     if (!/^\/(?:index\.html|(?:admin|web)(?:\/.*)?)?$/.test(url.pathname))
       return env.ASSETS.fetch(request);

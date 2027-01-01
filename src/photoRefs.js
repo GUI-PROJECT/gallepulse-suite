@@ -1,10 +1,11 @@
 import photos from "./photos.json" with { type: "json" };
+import { apiURL } from "./api.js";
 
 export const isUpload = (id) =>
   typeof id === "string" && /^upload-[a-f0-9]{64}$/.test(id);
 export const photoURL = (id) =>
   isUpload(id)
-    ? "/api/photos/" + id
+    ? apiURL("photos/" + id)
     : (globalThis.location?.protocol === "file:" ? "./" : "/") +
       "images/" +
       id +

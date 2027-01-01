@@ -1,12 +1,14 @@
 import { derive, at, stamp, now, setClock } from "./office";
 import { metres as distanceMetres } from "./geo";
 import { validGallery } from "./photoRefs";
+import { apiFetch, apiMode, apiURL, streamURL } from "./api";
 import { categories, defaults, initial } from "./seeds";
 export { categories };
 const key = "gallepulse.catalog.v1";
-export const connectedMode = !!document.querySelector('meta[name="gp-server"]');
-export const hosted =
-  document.querySelector('meta[name="gp-server"]')?.content === "hosted";
+const serverMode =
+  apiMode || document.querySelector('meta[name="gp-server"]')?.content;
+export const connectedMode = !!serverMode;
+export const hosted = serverMode === "hosted";
 const staffView = location.pathname.startsWith("/admin");
 let memory = null,
   requestNumber = 0,
@@ -32,7 +34,7 @@ export async function fetchCatalogue() {
   if (!connectedMode) return;
   const request = ++requestNumber;
   try {
-    const result = await fetch("/api/state", {
+    const result = await apiFetch("state", {
       headers: headers(),
       cache: "no-store",
       signal: AbortSignal.timeout(7000),
@@ -69,7 +71,7 @@ export async function sendAction(route, fields) {
   });
   let response;
   try {
-    response = await fetch("/api/" + route, {
+    response = await apiFetch(route, {
       method: "POST",
       headers: headers(),
       body,
@@ -103,7 +105,7 @@ export async function connectCatalogue() {
       clearTimeout(retry);
       if (socket && socket.readyState < 2) return;
       try {
-        socket = new WebSocket("wss://" + location.host + "/api/stream");
+        socket = new WebSocket(streamURL());
         socket.onmessage = ({ data }) => {
           failures = 0;
           if (data === "ready" || Number(data) > demo.revision) reconcile();
@@ -133,7 +135,7 @@ export async function connectCatalogue() {
     }, 90000);
     return;
   }
-  const stream = new EventSource("/api/stream");
+  const stream = new EventSource(apiURL("stream"));
   stream.onerror = () => online(false);
   stream.onmessage = (e) => {
     const notice = JSON.parse(e.data);
@@ -245,7 +247,7 @@ export function confirmVisitorRevision(generation, revision) {
   if (!revision) return;
   const viewed = generation + "/" + revision;
   if (connectedMode && !hosted)
-    fetch("/api/seen", {
+    apiFetch("seen", {
       method: "POST",
       headers: headers(),
       body: JSON.stringify({ viewed }),
