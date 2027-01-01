@@ -60,17 +60,9 @@ For verification, run `node tests/server.mjs` after building. It uses isolated p
 
 Both servers accept cross-origin requests from `https://localhost`, `http://localhost`, `capacitor://localhost` and local development ports. These origins can use visitor routes only. Staff routes return 403 and cookies are ignored. The website, office and desktop app keep their same-origin cookies.
 
-1. `POST /api/device` returns `{ token, expires }`. The token lasts one year and the server stores only its hash.
-2. Send `Authorization: Bearer <token>` with `/api/alias`, `/api/enquiry` and `/api/state`. A visitor name belongs to the device that first claims it. A 401 means the device must register again.
-3. `/api/stream` carries revision numbers only and needs no token.
+See [docs/mobile-api.md](docs/mobile-api.md) for every endpoint, field and error code. Visitors receive an allow-list of public fields only. The website cookie identifies a browser for bookings, alerts and reviews in the same way a bearer token identifies an app device. `GET /api/my` accepts a token only. Device ids are kept outside the catalogue, so the office never receives them.
 
-Visitor submissions need a bearer token or the website cookie. Each returns 201 with the saved record and notifies connected clients. `actionId` is optional. Repeating one returns 200 without saving again.
-
-| Endpoint | Body | Notes |
-| --- | --- | --- |
-| `POST /api/bookings` | `{ eventId, slot, quantity }` | Needs a visitor name owned by the device. Published ticketed events only, within the remaining seats. |
-| `POST /api/sos` | `{ spot, notes, coords }` | `spot` is 0 Fort Ramparts, 1 Unawatuna or 2 Jungle Beach. `coords` is an optional `[latitude, longitude]`. Simulated alert, no emergency service is contacted. |
-| `POST /api/reviews` | `{ place, stars, comment }` | Stays pending until an administrator approves it. The visitor name is visible to staff only. |
+The local server now ties a visitor name to the first browser that uses it. Its office view has no login, so keep it on this machine.
 
 Clients can call `bookEvent`, `sendSos` and `submitReview` from src/data.js.
 

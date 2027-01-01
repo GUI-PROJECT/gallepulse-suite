@@ -4,9 +4,15 @@ import { spawn, execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 
-export async function startBackend(target, port, temp, closing) {
+export async function startBackend(
+  target,
+  port,
+  temp,
+  closing,
+  database = "memory",
+) {
   if (target === "local") {
-    process.env.GP_TEST_DB = "memory";
+    process.env.GP_TEST_DB = database;
     const server = await preview({
       configFile: "backend.config.mjs",
       preview: { port, strictPort: true },
@@ -46,9 +52,11 @@ export async function startBackend(target, port, temp, closing) {
   };
   // An uncaught error skips the normal shutdown.
   process.once("exit", stop);
+  const closed = new Promise((done) => child.once("close", done));
   closing.push(() => {
     process.off("exit", stop);
     stop();
+    return closed;
   });
   for (let i = 0; i < 160 && child.exitCode === null; i++) {
     const ready = await fetch(base + "/api/state").then(

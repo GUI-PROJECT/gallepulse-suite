@@ -1,13 +1,20 @@
-// Bookings, SOS and reviews through the API, the office and the client helpers.
+// One list of API tests for both backends, then the office and the client helpers.
 // node tests/visitorApi.mjs local    needs npm run build
 // node tests/visitorApi.mjs worker   needs npm run build:cloud
 import { chromium } from "playwright";
 import { createServer } from "vite";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { createHash, randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { startBackend } from "./backends.mjs";
+import { seed } from "../councilRules.mjs";
+import { at, checkInTicket } from "../src/office.js";
+
+// Nothing may depend on the time zone of a phone or a server.
+process.env.TZ = "America/Los_Angeles";
 
 const target = process.argv[2];
 assert.ok(["local", "worker"].includes(target), "Choose local or worker");
@@ -64,14 +71,72 @@ async function edit(change) {
 }
 const event = (data, id) => data.listings.find((p) => p.id === id);
 
-// Collect revision notices the way a client does: WebSocket in the cloud, SSE locally.
+const sha = (token) => createHash("sha256").update(token).digest("hex");
+const tokens = [];
+async function device() {
+  const { token } = await expect(200, "device", undefined, { method: "POST" });
+  tokens.push(token);
+  return token;
+}
+const claim = (owner, options) =>
+  expect(
+    200,
+    "alias",
+    { owner, generation: 0, actionId: randomUUID() },
+    options,
+  );
+// A browser that has opened the website. It sends the cookie the server gave it.
+async function website() {
+  const page = await fetch(base + "/web");
+  return {
+    origin: base,
+    Cookie: page.headers.get("set-cookie").split(";")[0],
+  };
+}
+const my = (token) => expect(200, "my", undefined, { token });
+const state = (options) => expect(200, "state", undefined, options);
+async function fail(code, error, route, body, options) {
+  const reply = await expect(code, route, body, options);
+  assert.equal(reply.error, error, JSON.stringify(reply));
+  assert.equal(typeof reply.message, "string");
+  return reply;
+}
+const order = (fields) => ({
+  requestId: randomUUID(),
+  eventId: "rampart-walk",
+  date: "2026-12-29",
+  slot: "16:25",
+  quantity: 1,
+  name: "Nimal Perera",
+  ...fields,
+});
+const opinion = (fields) => ({
+  requestId: randomUUID(),
+  placeId: "galle-lighthouse",
+  stars: 4,
+  comment: "Lovely view",
+  ...fields,
+});
+const help = (fields) => ({
+  requestId: randomUUID(),
+  lat: 6.009,
+  lng: 80.248,
+  accuracy: 12.4,
+  ...fields,
+});
+const setSeats = (id, capacity) =>
+  edit((d) => (event(d, id).capacity = capacity));
+const clock = (time) => edit((d) => (d.demoAnchorMs = at("2026-12-29", time)));
+const alertOf = async (id) => (await records()).alerts.find((a) => a.id === id);
+
+// Every raw message a visitor connection receives: WebSocket in the cloud, SSE locally.
 async function listen() {
-  const seen = [];
+  const raw = [];
   if (worker) {
     const ws = new WebSocket(base.replace("http", "ws") + "/api/stream", {
       headers: { Origin: app },
     });
-    ws.onmessage = (e) => seen.push(Number(e.data));
+    ws.onmessage = (e) => raw.push(e.data);
     await new Promise((ok, no) => {
       ws.onopen = ok;
       ws.onerror = no;
@@ -90,277 +155,715 @@ async function listen() {
         text += chunk;
         const parts = text.split("\n\n");
         text = parts.pop();
-        for (const part of parts)
-          if (part.startsWith("data: "))
-            seen.push(JSON.parse(part.slice(6)).revision);
+        raw.push(...parts.filter((p) => p.startsWith("data: ")));
       }
     })().catch(() => {});
   }
-  return async (action) => {
-    const before = (await records()).revision;
-    const value = await action();
-    for (let i = 0; i < 60 && !seen.includes(before + 1); i++)
-      await new Promise((r) => setTimeout(r, 50));
-    assert.ok(seen.includes(before + 1), "revision broadcast");
-    return value;
+  const revision = (m) =>
+    worker ? Number(m) : JSON.parse(m.slice(6)).revision;
+  return {
+    raw,
+    async live(action) {
+      const before = (await records()).revision;
+      const value = await action();
+      for (
+        let i = 0;
+        i < 60 && !raw.some((m) => revision(m) === before + 1);
+        i++
+      )
+        await new Promise((r) => setTimeout(r, 50));
+      assert.ok(
+        raw.some((m) => revision(m) === before + 1),
+        "revision broadcast",
+      );
+      return value;
+    },
   };
 }
 
-async function checkApi() {
-  const device = async () =>
-    (await expect(200, "device", undefined, { method: "POST" })).token;
-  const [a, b, c] = [await device(), await device(), await device()];
-  const as = (token, alias) => ({
-    token,
-    ...(alias ? { "X-GP-Alias": alias } : {}),
-  });
-  for (const [token, owner] of [
-    [a, "guest_a"],
-    [b, "guest_b"],
-  ])
+const cases = {
+  async "token, origin and method rules"() {
+    const token = await device();
+    for (const [route, body] of [
+      ["bookings", order()],
+      ["sos", help()],
+      ["sos/S-100/cancel", {}],
+      ["reviews", opinion()],
+    ]) {
+      assert.equal((await call(route, { method: "OPTIONS" })).status, 204);
+      await fail(401, "unauthorized", route, body);
+      await fail(401, "unauthorized", route, body, { token: "0".repeat(64) });
+      await fail(401, "unauthorized", route, body, { origin: base });
+      await fail(403, "forbidden", route, body, {
+        token,
+        "X-GP-View": "office",
+      });
+      await fail(403, "forbidden", route, body, {
+        token,
+        origin: "https://evil.example",
+      });
+    }
+    await fail(401, "unauthorized", "my");
+    await fail(401, "unauthorized", "my", undefined, { token: "junk" });
+    await fail(401, "unauthorized", "my", undefined, await website());
+    await fail(401, "unauthorized", "state", undefined, {
+      token,
+      origin: base,
+      "X-GP-View": "office",
+    });
+    const data = await records();
+    assert.equal(data.tickets.length, 3, "nothing was saved");
+    assert.equal(data.alerts.length, 1, "nothing was saved");
+  },
+
+  async "1 private data stays private"() {
+    const { raw, live } = await listen();
+    const [a, b] = [await device(), await device()];
+    const web = { ...(await website()), "X-GP-Alias": "private_web" };
+    await live(() => claim("private_app", { token: a }));
+    await live(() => claim("private_web", web));
+    const enquiry = (subject, owner) => ({
+      owner,
+      generation: 0,
+      actionId: randomUUID(),
+      item: {
+        name: "Private sender",
+        email: "private@example.com",
+        subject,
+        message: "Private message text",
+      },
+    });
+    await live(() =>
+      expect(200, "enquiry", enquiry("App", "private_app"), { token: a }),
+    );
+    await live(() =>
+      expect(200, "enquiry", enquiry("Guest", ""), { token: a }),
+    );
+    await live(() =>
+      expect(200, "enquiry", enquiry("Web", "private_web"), web),
+    );
+    const ticket = await live(() =>
+      expect(201, "bookings", order({ name: "Private holder" }), { token: a }),
+    );
+    const webTicket = await live(() =>
+      expect(201, "bookings", order({ name: "private_web" }), web),
+    );
+    const alert = await live(() =>
+      expect(201, "sos", help({ note: "Private alert" }), { token: a }),
+    );
+    const review = await live(() =>
+      expect(201, "reviews", opinion({ comment: "Private pending" }), {
+        token: a,
+      }),
+    );
+    await edit((d) => {
+      event(d, "lamp-house").status = "draft";
+      event(d, "lamp-house").description = "Private draft";
+      d.offers.push({
+        place: "lamp-house",
+        radius: 5,
+        message: "Private offer",
+        start: "00:00",
+        end: "23:59",
+      });
+      // An unexpected field must not pass the filter inside an allowed item.
+      event(d, "galle-fort").editor = "Private editor";
+      d.sea[0].officer = "Private officer";
+      const approved = d.reviews.find((r) => r.status === "approved");
+      Object.assign(approved, { device: "Private device", author: "Private" });
+    });
+    const everyone = [
+      await state(),
+      await state({ token: b }),
+      await state({ token: b, "X-GP-Alias": "private_app" }),
+      await state({ ...(await website()), "X-GP-Alias": "private_web" }),
+    ];
+    for (const view of everyone) {
+      assert.doesNotMatch(JSON.stringify(view), /private/i);
+      for (const k of [
+        "tickets",
+        "alerts",
+        "inbox",
+        "aliases",
+        "users",
+        "history",
+        "proposals",
+        "actions",
+      ])
+        assert.deepEqual(view[k], [], k);
+      assert.ok(view.reviews.every((r) => r.status === "approved"));
+      assert.ok(view.offers.length && view.sea.length === 3);
+      assert.ok(view.listings.length > 20);
+    }
+    assert.doesNotMatch(JSON.stringify(await my(b)), /private/i);
+    for (const message of raw)
+      assert.match(
+        message,
+        worker
+          ? /^(ready|\d+)$/
+          : /^data: \{("ready":true|"generation":\d+,"revision":\d+)\}$/,
+      );
+
+    const mine = await my(a);
+    assert.equal(mine.name, "private_app");
+    assert.deepEqual(mine.tickets, [{ ...ticket, eventStatus: "published" }]);
+    assert.deepEqual(mine.alerts, [alert]);
+    assert.deepEqual(mine.reviews, [review]);
+    assert.deepEqual(mine.enquiries.map((e) => e.subject).sort(), [
+      "App",
+      "Guest",
+    ]);
+    const reply = await call("my", { token: a });
+    assert.equal(reply.headers.get("cache-control"), "no-store");
+
+    // The website still shows its own records through the cookie.
+    const own = await state(web);
+    assert.deepEqual(
+      own.tickets.map((t) => t.id),
+      [webTicket.id],
+    );
+    assert.deepEqual(
+      own.inbox.map((e) => e.subject),
+      ["Web"],
+    );
+
+    const office = JSON.stringify(await records());
+    for (const text of [
+      "Private holder",
+      "Private alert",
+      "Private pending",
+      "Private draft",
+      "Private offer",
+      "Private message text",
+      "private_app",
+    ])
+      assert.ok(office.includes(text), "office sees " + text);
+    for (const token of tokens)
+      for (const secret of [token, sha(token)])
+        for (const text of [office, ...everyone.map((v) => JSON.stringify(v))])
+          assert.ok(!text.includes(secret), "no token or hash");
+    assert.ok(!office.includes(web.Cookie.split("=")[1]), "no browser id");
+  },
+
+  async "2 places left"() {
+    const token = await device();
+    const left = async () =>
+      event(await state(), "courtyard-cooking-class").placesLeft;
+    const [before] = Object.values(await left());
     await expect(
-      200,
-      "alias",
-      { owner, generation: 0, actionId: crypto.randomUUID() },
+      201,
+      "bookings",
+      order({
+        eventId: "courtyard-cooking-class",
+        slot: "17:00",
+        quantity: 2,
+      }),
       { token },
     );
-  const live = await listen();
-  const walk = { eventId: "rampart-walk", slot: "16:25" };
-  const good = {
-    bookings: walk,
-    sos: { spot: 1, notes: "Help" },
-    reviews: { place: "galle-lighthouse", stars: 4, comment: "Lovely view" },
-  };
-  for (const [route, body] of Object.entries(good)) {
-    const pre = await call(route, { method: "OPTIONS" });
-    assert.equal(pre.status, 204);
-    await expect(401, route, body);
-    await expect(401, route, body, { token: "0".repeat(64) });
-    const evil = await call(route, {
-      body,
-      token: a,
-      origin: "https://evil.example",
+    assert.deepEqual(await left(), { "17:00": before - 2 });
+  },
+
+  async "3 the last place is sold once"() {
+    const last = { eventId: "fort-makers-market", slot: "18:00" };
+    const race = async (x, y, seats) => {
+      await setSeats(last.eventId, seats);
+      const replies = await Promise.all(
+        [x, y].map((who) => call("bookings", { body: order(last), ...who })),
+      );
+      assert.deepEqual(replies.map((r) => r.status).sort(), [201, 409]);
+      const lost = await replies.find((r) => r.status === 409).json();
+      assert.equal(lost.error, "sold_out");
+      assert.equal(lost.placesLeft, 0);
+      const sold = (await records()).tickets.filter(
+        (t) => t.eventId === last.eventId,
+      );
+      assert.equal(sold.length, seats);
+    };
+    await race({ token: await device() }, { token: await device() }, 1);
+    await race({ token: await device() }, await website(), 2);
+    await race(await website(), { token: await device() }, 3);
+    // The office counter uses the same capacity.
+    const data = await records();
+    data.tickets.unshift({
+      ...data.tickets.find((t) => t.eventId === last.eventId),
+      id: "T-9999",
     });
-    assert.equal(evil.status, 403);
-    await expect(403, route, body, { token: a, "X-GP-View": "office" });
-  }
-  assert.equal((await records()).tickets.length, 3, "nothing was saved");
-
-  // Bookings
-  const ticket = await live(() =>
-    expect(201, "bookings", { ...walk, quantity: 2 }, as(a, "guest_a")),
-  );
-  const { issuedAt, validFrom, expiresAt, ...rest } = ticket;
-  assert.deepEqual(rest, {
-    id: "T-1004",
-    eventId: "rampart-walk",
-    slot: "16:25",
-    holder: "guest_a",
-    quantity: 2,
-    status: "active",
-    name: "Rampart Walk",
-    venue: "Fort Ramparts",
-    date: "2026-12-29",
-  });
-  assert.ok(issuedAt <= validFrom && validFrom < expiresAt);
-  const mine = async (token, alias) =>
-    (await expect(200, "state", undefined, as(token, alias))).tickets;
-  assert.deepEqual(await mine(a, "guest_a"), [ticket]);
-  assert.deepEqual(await mine(b, "guest_a"), []);
-  await expect(403, "bookings", walk, as(c));
-  await expect(403, "bookings", walk, as(b, "guest_a"));
-  await expect(403, "bookings", { ...walk, owner: "guest_a" }, as(b));
-  await expect(
-    422,
-    "bookings",
-    {
-      eventId: "flag-rock-jumpers",
-      slot: "16:30",
-    },
-    as(a),
-  );
-  await expect(
-    409,
-    "bookings",
-    {
-      eventId: "morning-tea-walk",
-      slot: "08:00",
-    },
-    as(a),
-  ); // completed on the demo clock
-  await expect(422, "bookings", { ...walk, slot: "09:00" }, as(a));
-  await expect(404, "bookings", { eventId: "nope", slot: "16:25" }, as(a));
-  await expect(
-    404,
-    "bookings",
-    {
-      eventId: "galle-lighthouse",
-      slot: "16:25",
-    },
-    as(a),
-  );
-  for (const quantity of [0, -1, 1.5, "2", null])
-    await expect(422, "bookings", { ...walk, quantity }, as(a));
-  // 20 seats, 2 seeded and 2 just booked.
-  await expect(409, "bookings", { ...walk, quantity: 17 }, as(a));
-  const [x, y] = await Promise.all(
-    [a, b].map((token) =>
-      call("bookings", { token, body: { ...walk, quantity: 16 } }),
-    ),
-  );
-  assert.deepEqual([x.status, y.status].sort(), [201, 409], "no overselling");
-  await expect(409, "bookings", walk, as(a));
-  const once = {
-    eventId: "courtyard-cooking-class",
-    slot: "17:00",
-    actionId: crypto.randomUUID(),
-  };
-  await expect(201, "bookings", once, as(a));
-  await expect(200, "bookings", once, as(a));
-  assert.equal(
-    (await records()).tickets.filter(
-      (t) => t.holder === "guest_a" && t.eventId === once.eventId,
-    ).length,
-    1,
-    "a retry does not book twice",
-  );
-  for (const [status, code] of [
-    ["suspended", 409],
-    ["cancelled", 409],
-    ["hidden", 404],
-  ]) {
-    await edit((d) => (event(d, "fort-makers-market").status = status));
-    await expect(
-      code,
-      "bookings",
-      {
-        eventId: "fort-makers-market",
-        slot: "18:00",
+    const r = await call("commit", {
+      body: {
+        data,
+        staff: 0,
+        actionId: randomUUID(),
+        generation: data.generation,
+        revision: data.revision,
       },
-      as(a),
-    );
-  }
-  await edit((d) => (event(d, "fort-makers-market").status = "published"));
-  await expect(
-    409,
-    "bookings",
-    { ...once, actionId: crypto.randomUUID(), generation: 99 },
-    as(a),
-  );
-  console.log(target, "bookings passed");
+      ...office(),
+    });
+    assert.equal(r.status, 422);
+    await setSeats(last.eventId, 60);
+  },
 
-  // SOS
-  const alert = await live(() =>
-    expect(
+  async "4 repeated requests"() {
+    const [a, b] = [await device(), await device()];
+    for (const [route, make, change, list] of [
+      ["bookings", order, { quantity: 2 }, "tickets"],
+      ["reviews", opinion, { stars: 1 }, "reviews"],
+      ["sos", help, { note: "Different" }, "alerts"],
+    ]) {
+      const body = make();
+      const count = async () => (await records())[list].length;
+      const before = await count();
+      const both = await Promise.all(
+        [1, 2].map(() => call(route, { body, token: a })),
+      );
+      const [x, y] = await Promise.all(both.map((r) => r.json()));
+      assert.deepEqual(
+        both.map((r) => r.status),
+        [201, 201],
+      );
+      assert.deepEqual(x, y);
+      const revision = (await records()).revision;
+      // Unknown fields are ignored, so they do not make the content different.
+      assert.deepEqual(
+        await expect(201, route, { ...body, extra: 1 }, { token: a }),
+        x,
+      );
+      assert.equal(await count(), before + 1);
+      assert.equal((await records()).revision, revision);
+      await fail(
+        409,
+        "request_conflict",
+        route,
+        { ...body, ...change },
+        { token: a },
+      );
+      // The id belongs to one device and one endpoint.
+      const other = await expect(201, route, body, { token: b });
+      assert.notEqual(other.id, x.id);
+    }
+    const shared = randomUUID();
+    await expect(201, "bookings", order({ requestId: shared }), { token: a });
+    await expect(
+      201,
+      "reviews",
+      opinion({ requestId: shared, placeId: "galle-fort" }),
+      { token: a },
+    );
+    // A failed request can be sent again.
+    const eventId = "courtyard-cooking-class";
+    const again = order({ eventId, slot: "17:00" });
+    await edit((d) => (event(d, eventId).status = "suspended"));
+    await fail(409, "suspended", "bookings", again, { token: a });
+    await edit((d) => (event(d, eventId).status = "published"));
+    await expect(201, "bookings", again, { token: a });
+  },
+
+  async "5 booking and error codes"() {
+    const token = await device();
+    const ticket = await expect(
+      201,
+      "bookings",
+      order({
+        quantity: 2,
+        name: " <b>නිමල්</b>\u202e ",
+        price: 1,
+        status: "used",
+      }),
+      { token },
+    );
+    assert.equal(ticket.holder, "<b>නිමල්</b>", "plain text");
+    assert.equal(ticket.price, "1,200");
+    assert.equal(ticket.total, 2400);
+    assert.equal(ticket.status, "active");
+    // Admin check-in accepts the returned code.
+    const desk = await records();
+    checkInTicket(desk, ticket.qr);
+    assert.equal(desk.tickets.find((t) => t.id === ticket.id).status, "used");
+
+    for (const bad of [
+      { quantity: 0 },
+      { quantity: -1 },
+      { quantity: 1.5 },
+      { quantity: "2" },
+      { name: " " },
+      { name: "a".repeat(61) },
+      { name: 7 },
+      { date: "2026-12-30" },
+      { date: null },
+      { slot: "09:00" },
+      { requestId: undefined },
+      { requestId: "a".repeat(81) },
+    ])
+      await fail(422, "invalid", "bookings", order(bad), { token });
+    for (const text of ["", "null", "[]", "{broken"]) {
+      const r = await fetch(base + "/api/bookings", {
+        method: "POST",
+        headers: { Origin: app, Authorization: "Bearer " + tokens.at(-2) },
+        body: text,
+      });
+      assert.equal((await r.json()).error, "invalid");
+    }
+
+    const fresh = { token: await device() };
+    for (const eventId of ["nope", "galle-lighthouse", "flag-rock-jumpers"])
+      await fail(
+        422,
+        "not_bookable",
+        "bookings",
+        order({ eventId, slot: "16:30" }),
+        fresh,
+      );
+    const market = () =>
+      order({ eventId: "fort-makers-market", slot: "18:00" });
+    for (const [status, code, error] of [
+      ["draft", 422, "not_bookable"],
+      ["cancelled", 422, "not_bookable"],
+      ["suspended", 409, "suspended"],
+    ]) {
+      await edit((d) => (event(d, "fort-makers-market").status = status));
+      await fail(code, error, "bookings", market(), fresh);
+    }
+    await edit((d) => (event(d, "fort-makers-market").status = "published"));
+    await fail(
+      409,
+      "slot_started",
+      "bookings",
+      order({ eventId: "morning-tea-walk", slot: "08:00" }),
+      fresh,
+    );
+    const left = event(await state(), "rampart-walk").placesLeft["16:25"];
+    const full = await fail(
+      409,
+      "sold_out",
+      "bookings",
+      order({ quantity: left + 1 }),
+      fresh,
+    );
+    assert.equal(full.placesLeft, left);
+
+    // Red blocks the spot, and an expired Red still does.
+    const sea = (level, expiry) =>
+      edit((d) => Object.assign(d.sea[0], { level, expiry }));
+    await sea("Red", at("2026-12-29", "20:00"));
+    await fail(409, "sea_warning", "bookings", order(), fresh);
+    await sea("Red", at("2026-12-29", "12:00"));
+    await fail(409, "sea_warning", "bookings", order(), fresh);
+    await expect(201, "bookings", market(), fresh); // no sea spot
+    await sea("Amber", at("2026-12-29", "20:00"));
+    await expect(201, "bookings", order(), fresh);
+
+    const busy = { token: await device() };
+    for (let i = 0; i < 20; i++)
+      await fail(422, "invalid", "bookings", {}, busy);
+    await fail(429, "rate_limited", "bookings", order(), busy);
+    await expect(201, "bookings", order(), { token: await device() });
+  },
+
+  async "6 slot start uses Asia/Colombo"() {
+    assert.notEqual(new Date().getTimezoneOffset(), -330);
+    const token = await device();
+    await clock("16:24");
+    await expect(
+      201,
+      "bookings",
+      order({ timeZone: "America/Los_Angeles", time: "02:54" }),
+      { token },
+    );
+    await clock("16:25");
+    await fail(409, "slot_started", "bookings", order(), { token });
+    await clock("16:10");
+  },
+
+  async "7 SOS"() {
+    const token = await device();
+    const first = await expect(
       201,
       "sos",
-      {
+      help({
+        note: " Strong\u0000 current\n\u202e " + "ශ්‍රී",
         spot: 1,
-        notes: " Strong\u0000 current\n\u202e " + "ශ්‍රී",
-        coords: [6.009, 80.248],
         status: "resolved",
         source: "Fake",
-      },
-      as(c),
-    ),
-  );
-  assert.ok(Math.abs(Date.now() - alert.started) < 60000);
-  assert.deepEqual(
-    { ...alert, started: 0 },
-    {
-      id: "S-101",
-      spot: 1,
+      }),
+      { token },
+    );
+    assert.ok(Math.abs(Date.now() - first.started) < 60000);
+    assert.match(first.visitorNote, /^Strong\s+current\s+ශ්‍රී$/);
+    assert.deepEqual(first, {
+      id: first.id,
       source: "Mobile",
       status: "sent",
-      started: 0,
-      visitorNote: alert.visitorNote,
+      started: first.started,
+      spot: 1,
       coords: [6.009, 80.248],
+      accuracy: 12,
+      visitorNote: first.visitorNote,
+    });
+    assert.deepEqual(await alertOf(first.id), first);
+    // A second alert returns the active one and keeps the newest location.
+    const moved = await expect(
+      200,
+      "sos",
+      help({ lat: 6.01, accuracy: undefined, note: "Second" }),
+      { token },
+    );
+    const { accuracy, ...rest } = first;
+    assert.deepEqual(moved, { ...rest, coords: [6.01, 80.248] });
+    assert.deepEqual(
+      await expect(200, "sos", { requestId: randomUUID() }, { token }),
+      moved,
+    );
+    assert.deepEqual(await alertOf(first.id), moved);
+
+    for (const bad of [
+      {},
+      { lat: 91, lng: 80, accuracy: 5 },
+      { lat: 6, lng: 181 },
+      { lat: "6", lng: "80" },
+      { lat: 0, lng: 0 },
+      { lat: 6.01 },
+      { spot: 9, note: 5, requestId: 7 },
+    ]) {
+      const saved = await expect(201, "sos", bad, { token: await device() });
+      assert.ok(!("coords" in saved) && !("accuracy" in saved), "no location");
+      assert.ok(!("spot" in saved) && !("visitorNote" in saved));
+    }
+    for (const text of ["", "null", "{broken", "x".repeat(900000)]) {
+      const r = await fetch(base + "/api/sos", {
+        method: "POST",
+        headers: { Origin: app, Authorization: "Bearer " + (await device()) },
+        body: text,
+      });
+      assert.equal(r.status, 201, "an unreadable body still raises an alert");
+    }
+    const long = await expect(201, "sos", help({ note: "a".repeat(5000) }), {
+      token: await device(),
+    });
+    assert.equal(long.visitorNote.length, 300);
+    const web = await expect(201, "sos", help(), await website());
+    assert.equal(web.source, "Web");
+
+    // Another endpoint never uses up the SOS allowance.
+    const busy = { token: await device() };
+    for (let i = 0; i < 20; i++)
+      await fail(422, "invalid", "reviews", {}, busy);
+    await fail(429, "rate_limited", "reviews", opinion(), busy);
+    await expect(201, "sos", help(), busy);
+  },
+
+  async "8 cancelling an alert"() {
+    const [a, b] = [await device(), await device()];
+    const cancel = (id) => "sos/" + id + "/cancel";
+    const raise = () => expect(201, "sos", help(), { token: a });
+    const dispatch = (id) =>
+      edit((d) =>
+        Object.assign(
+          d.alerts.find((v) => v.id === id),
+          { status: "dispatched", team: "Lifeguard", officer: "Amaya" },
+        ),
+      );
+    const { id } = await raise();
+    await fail(404, "not_found", cancel(id), {}, { token: b });
+    await fail(404, "not_found", cancel("S-100"), {}, { token: a });
+    await edit(
+      (d) => (d.alerts.find((v) => v.id === id).status = "acknowledged"),
+    );
+    const done = await expect(200, cancel(id), undefined, {
+      token: a,
+      method: "POST",
+    });
+    assert.equal(done.status, "cancelled");
+    assert.deepEqual(await expect(200, cancel(id), {}, { token: a }), done);
+    assert.equal((await alertOf(id)).status, "cancelled", "kept in the office");
+
+    const second = await raise();
+    assert.notEqual(second.id, id);
+    await dispatch(second.id);
+    await fail(409, "too_late", cancel(second.id), {}, { token: a });
+    const [shown] = (await my(a)).alerts;
+    assert.equal(shown.team, "Lifeguard");
+    assert.ok(!("officer" in shown), "the officer's name stays private");
+    await edit(
+      (d) => (d.alerts.find((v) => v.id === second.id).status = "resolved"),
+    );
+
+    for (let i = 0; i < 4; i++) {
+      const { id } = await raise();
+      const results = await Promise.allSettled(
+        i % 2
+          ? [dispatch(id), expect(200, cancel(id), {}, { token: a })]
+          : [expect(200, cancel(id), {}, { token: a }), dispatch(id)],
+      );
+      assert.equal(
+        results.filter((r) => r.status === "fulfilled").length,
+        1,
+        "only one wins",
+      );
+      await edit(
+        (d) => (d.alerts.find((v) => v.id === id).status = "resolved"),
+      );
+    }
+  },
+
+  async "9 reviews"() {
+    const [token, other] = [await device(), await device()];
+    const placeId = "maritime-museum";
+    const shown = async () =>
+      (await state()).reviews.filter((r) => r.place === placeId);
+    const approve = (id) =>
+      edit((d) => (d.reviews.find((r) => r.id === id).status = "approved"));
+    const before = (await shown()).length;
+    const first = await expect(201, "reviews", opinion({ placeId }), { token });
+    assert.deepEqual(first, {
+      id: first.id,
+      place: placeId,
+      stars: 4,
+      comment: "Lovely view",
+      status: "pending",
+    });
+    assert.equal((await shown()).length, before);
+    await approve(first.id);
+    assert.equal((await shown()).length, before + 1);
+    const edited = await expect(
+      200,
+      "reviews",
+      opinion({ placeId, stars: 1, comment: "Changed" }),
+      { token },
+    );
+    assert.deepEqual(edited, {
+      ...first,
+      stars: 1,
+      comment: "Changed",
+    });
+    assert.equal((await shown()).length, before, "pending again");
+    assert.deepEqual((await my(token)).reviews, [edited]);
+    const second = await expect(201, "reviews", opinion({ placeId }), {
+      token: other,
+    });
+    assert.notEqual(second.id, first.id);
+    for (const bad of [
+      { stars: 0 },
+      { stars: 6 },
+      { stars: 4.5 },
+      { stars: "5" },
+      { comment: " \n " },
+      { comment: "a".repeat(501) },
+      { comment: 7 },
+      { placeId: null },
+    ])
+      await fail(422, "invalid", "reviews", opinion(bad), { token });
+    for (const placeId of ["nope", "lamp-house"])
+      await fail(404, "not_found", "reviews", opinion({ placeId }), { token });
+    const extra = Array.from({ length: 150 }, (_, i) => ({
+      id: "FULL" + i,
+      place: placeId,
+      stars: 3,
+      comment: "x",
+      status: "pending",
+    }));
+    await edit((d) => d.reviews.push(...extra));
+    await fail(429, "demo_full", "reviews", opinion(), { token: other });
+    await edit(
+      (d) => (d.reviews = d.reviews.filter((r) => !/^FULL/.test(r.id))),
+    );
+  },
+};
+
+// A database written before this version: no owners, no new fields, looser records.
+async function checkOldData() {
+  const token = "ab".repeat(32);
+  const old = seed();
+  old.revision = 7;
+  old.aliases.push("old_guest");
+  old.tickets.unshift({
+    ...old.tickets[0],
+    id: "T-1004",
+    holder: "old_guest",
+  });
+  old.alerts.unshift({
+    id: "S-101",
+    spot: 1,
+    source: "Mobile",
+    status: "sent",
+    started: 1,
+    note: "Old words",
+  });
+  old.reviews.unshift({
+    id: "R-old",
+    place: "galle-fort",
+    stars: 2,
+    comment: "Old review",
+    status: "pending",
+    author: "old_guest",
+  });
+  delete event(old, "rampart-walk").sea;
+  const fill = (file, table) => {
+    const db = new DatabaseSync(file);
+    for (const t of ["owners", "requests", "limits"])
+      db.exec("DROP TABLE IF EXISTS " + t);
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS " +
+        table +
+        "(id INTEGER PRIMARY KEY, content TEXT NOT NULL)",
+    );
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS visitors(alias TEXT PRIMARY KEY,device TEXT)",
+    );
+    db.exec(
+      "CREATE TABLE IF NOT EXISTS devices(id TEXT PRIMARY KEY,expires INTEGER NOT NULL)",
+    );
+    const id = "app:" + sha(token);
+    db.prepare("INSERT OR REPLACE INTO " + table + " VALUES(1,?)").run(
+      JSON.stringify(old),
+    );
+    db.prepare("INSERT INTO devices VALUES(?,?)").run(id, Date.now() + 1e9);
+    db.prepare("INSERT INTO visitors VALUES('old_guest',?)").run(id);
+    db.close();
+  };
+  let file = path.join(temp, "old.sqlite");
+  if (worker) {
+    // Reuse the file the Worker created in the earlier run.
+    const folder = path.join(temp, "state");
+    const files = readdirSync(folder, { recursive: true })
+      .filter((f) => f.endsWith(".sqlite"))
+      .map((f) => path.join(folder, f));
+    file = files.find((f) => {
+      const db = new DatabaseSync(f);
+      const found = db
+        .prepare("SELECT 1 FROM sqlite_master WHERE name='demo'")
+        .get();
+      db.close();
+      return found;
+    });
+    assert.ok(file, "Worker database found");
+  }
+  fill(file, worker ? "demo" : "catalogue");
+  await start(worker ? 8793 : 5184, file);
+  const office = await records();
+  assert.equal(office.revision, 7);
+  assert.equal(office.alerts[0].note, "Old words");
+  const view = await state();
+  assert.equal(event(view, "rampart-walk").placesLeft["16:25"], 18);
+  const mine = await my(token);
+  assert.equal(mine.name, "old_guest");
+  assert.deepEqual(
+    mine.tickets.map((t) => t.id),
+    ["T-1004"],
+  );
+  assert.equal(mine.reviews[0].id, "R-old");
+  assert.deepEqual(mine.alerts, []);
+  await expect(201, "bookings", order(), { token });
+  const same = await expect(
+    200,
+    "reviews",
+    opinion({ placeId: "galle-fort" }),
+    {
+      token,
     },
   );
-  assert.match(alert.visitorNote, /^Strong\s+current\s+ශ්‍රී$/);
-  assert.deepEqual((await records()).alerts[0], alert);
-  assert.deepEqual(
-    (await expect(200, "state", undefined, as(c))).alerts,
-    [],
-    "alerts stay private",
-  );
-  const long = await expect(
-    201,
-    "sos",
-    { spot: 0, notes: "a".repeat(5000), generation: 99 },
-    as(b, "not_mine"),
-  );
-  assert.equal(long.visitorNote.length, 300);
-  for (const bad of [
-    {},
-    { spot: 3 },
-    { spot: "1" },
-    { spot: 1, notes: 5 },
-    { spot: 1, coords: [91, 80] },
-    { spot: 1, coords: ["6", "80"] },
-    { spot: 1, coords: { lat: 6, lng: 80 } },
-  ])
-    await expect(422, "sos", bad, as(a));
-  console.log(target, "SOS passed");
-
-  // Reviews
-  const review = await live(() =>
-    expect(201, "reviews", good.reviews, as(a, "guest_a")),
-  );
-  assert.deepEqual(review, {
-    ...good.reviews,
-    id: review.id,
-    status: "pending",
-    author: "guest_a",
-  });
-  const publicReviews = async () =>
-    (await expect(200, "state", undefined, as(b))).reviews;
-  assert.ok(!(await publicReviews()).some((r) => r.id === review.id));
-  await edit(
-    (d) => (d.reviews.find((r) => r.id === review.id).status = "approved"),
-  );
-  const shown = (await publicReviews()).find((r) => r.id === review.id);
-  assert.equal(shown.comment, "Lovely view");
-  assert.ok(!("author" in shown), "visitor names stay private");
-  const unnamed = await expect(201, "reviews", good.reviews, as(c));
-  assert.ok(!("author" in unnamed));
-  await expect(403, "reviews", { ...good.reviews, owner: "guest_a" }, as(b));
-  for (const stars of [0, 6, 4.5, "5", null])
-    await expect(422, "reviews", { ...good.reviews, stars }, as(a));
-  for (const comment of ["", " \n ", "a".repeat(501), 7, null])
-    await expect(422, "reviews", { ...good.reviews, comment }, as(a));
-  await expect(404, "reviews", { ...good.reviews, place: "nope" }, as(a));
-  await edit((d) => (event(d, "lamp-house").status = "hidden"));
-  await expect(404, "reviews", { ...good.reviews, place: "lamp-house" }, as(a));
-  for (const route of Object.keys(good)) {
-    const r = await call(route, { body: null, token: a });
-    assert.ok([404, 422].includes(r.status), route + " empty " + r.status);
-  }
-  console.log(target, "reviews passed");
-
-  // Website cookie session
-  const page = await fetch(base + "/web");
-  const cookie = page.headers.get("set-cookie").split(";")[0];
-  const web = { origin: base, Cookie: cookie, "X-GP-Alias": "guest_web" };
-  await expect(401, "sos", good.sos, { origin: base });
-  await expect(401, "sos", good.sos, { Cookie: cookie });
-  await expect(403, "bookings", { ...once, actionId: undefined }, web);
-  await expect(
-    200,
-    "alias",
-    { owner: "guest_web", generation: 0, actionId: crypto.randomUUID() },
-    web,
-  );
-  const booked = await expect(
-    201,
-    "bookings",
-    { ...once, actionId: undefined },
-    web,
-  );
-  assert.equal(booked.holder, "guest_web");
-  assert.equal((await expect(201, "sos", good.sos, web)).source, "Web");
-  await expect(201, "reviews", good.reviews, web);
-  console.log(target, "website cookie session passed");
+  assert.equal(same.id, "R-old", "an old review is edited, not repeated");
+  assert.equal((await my(token)).tickets.length, 2);
+  await edit((d) => (d.alerts[0].status = "acknowledged"));
+  console.log(target, "· 10 old saved data loads");
 }
 
 // The office shows the exact position and keeps the visitor's words after closing.
@@ -376,6 +879,13 @@ async function checkRescue(admin, click, alert) {
         visitorNote: "Far away",
         coords: [6.9271, 79.8612],
       },
+      {
+        id: "S-LOST",
+        source: "Mobile",
+        status: "cancelled",
+        started: Date.now(),
+        ended: Date.now(),
+      },
     ),
   );
   const card = (id) =>
@@ -389,6 +899,11 @@ async function checkRescue(admin, click, alert) {
     await exact.locator(".geoInfo").innerText(),
     /Jungle Beach · GPS[\s\S]*6\.0131, 80\.2402/,
   );
+  await exact.getByText("GPS accuracy · ±8 m").waitFor();
+  const lost = card("S-LOST");
+  await lost.getByText("No location", { exact: true }).waitFor();
+  await lost.getByText(/Cancelled by visitor/).waitFor();
+  assert.equal(await lost.getByRole("button").count(), 0);
   const far = card("S-FAR");
   await far.getByText(/6\.9271, 79\.8612 · Outside this map/).waitFor();
   const old = card("S-OLD");
@@ -421,15 +936,12 @@ async function checkRescue(admin, click, alert) {
   await expect(
     201,
     "sos",
-    { spot: 1, coords: [6.0082, 80.2444] },
-    {
-      origin: base,
-      Cookie: "__Host-gp_device=rescue; gp_device=" + crypto.randomUUID(),
-    },
+    { spot: 1, lat: 6.0082, lng: 80.2444 },
+    await website(),
   );
   await click(admin.locator("aside"), "Operations map");
-  await admin.locator(".opsMap .pin.gps").nth(1).waitFor();
-  assert.equal(await admin.locator(".opsMap .pin.gps").count(), 2);
+  await admin.locator(".opsMap .pin.gps").first().waitFor();
+  assert.equal(await admin.locator(".opsMap .pin.gps").count(), 1);
   console.log(target, "GPS pins and preserved visitor notes passed");
 }
 
@@ -452,7 +964,10 @@ async function checkClient() {
   closing.push(() => server.close());
   const errors = [];
   const open = async (url) => {
-    const context = await browser.newContext({ reducedMotion: "reduce" });
+    const context = await browser.newContext({
+      reducedMotion: "reduce",
+      timezoneId: "America/Los_Angeles",
+    });
     const p = await context.newPage();
     p.setDefaultTimeout(20000);
     p.on("pageerror", (e) => errors.push(e.message));
@@ -488,12 +1003,14 @@ async function checkClient() {
       slot: "17:00",
     });
     const alert = await data.sendSos({
+      lat: 6.0131,
+      lng: 80.2402,
+      accuracy: 8,
       spot: 2,
-      notes: "Client helper SOS",
-      coords: [6.0131, 80.2402],
+      note: "Client helper SOS",
     });
     const review = await data.submitReview({
-      place: "galle-fort",
+      placeId: "galle-fort",
       stars: 5,
       comment: "Client helper review",
     });
@@ -504,8 +1021,8 @@ async function checkClient() {
   });
   assert.equal(result.ticket.holder, "phone_guest");
   assert.equal(result.alert.source, "Mobile");
-  assert.equal(result.review.author, "phone_guest");
-  assert.match(result.error, /spectators/);
+  assert.equal(result.review.status, "pending");
+  assert.match(result.error, /does not take bookings/);
   await phone.getByText(new RegExp(result.ticket.id)).waitFor();
   await checkRescue(admin, click, result.alert);
   await click(admin.locator("aside"), "Reviews");
@@ -514,27 +1031,41 @@ async function checkClient() {
   console.log(target, "client helpers and live office view passed");
 }
 
-try {
+async function start(port, database) {
   ({ base, officeKey } = await startBackend(
     target,
-    worker ? 8791 : 5183,
+    port,
     temp,
     closing,
+    database,
   ));
-  if (worker) {
-    const r = await fetch(base + "/api/login", {
-      method: "POST",
-      headers: { Origin: base },
-      body: officeKey,
-    });
-    staff = r.headers.get("set-cookie").split(";")[0];
+  if (!worker) return;
+  const r = await fetch(base + "/api/login", {
+    method: "POST",
+    headers: { Origin: base },
+    body: officeKey,
+  });
+  staff = r.headers.get("set-cookie").split(";")[0];
+}
+const stop = async () => {
+  for (const close of closing.splice(0).reverse()) await close();
+};
+try {
+  await start(worker ? 8791 : 5183);
+  for (const [name, check] of Object.entries(cases)) {
+    await check();
+    console.log(target, "·", name);
   }
-  await checkApi();
   browser = await chromium.launch({ channel: "chrome" });
+  // Start the office checks without the alerts above.
+  await edit((d) => d.alerts.forEach((a) => (a.status = "resolved")));
   await checkClient();
+  await browser.close();
+  await stop();
+  await checkOldData();
 } finally {
   await browser?.close();
-  for (const close of closing.reverse()) await close();
+  await stop();
   rmSync(temp, {
     recursive: true,
     force: true,
