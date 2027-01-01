@@ -32,6 +32,20 @@
   --card-shadow: 0 1px 2px #0d3a4012, 0 5px 0 -1px #e4ded3, 0 12px 26px #0d3a4012;
   --lift-shadow: 0 -12px 40px #001a2630;
   --dock-shadow: 0 6px 24px #001a2638;
+  --map-shadow: 0 1px 3px #001a2640, 0 3px 10px #001a2626;
+  /* The map is mixed from the colours above, so it changes with them. */
+  --map-sea: color-mix(in srgb, var(--panel) 34%, var(--surface));
+  --map-land: color-mix(in srgb, var(--mist) 60%, var(--bg));
+  --map-sand: color-mix(in srgb, var(--care) 55%, var(--surface));
+  --map-green: color-mix(in srgb, var(--star) 14%, var(--lower));
+  --map-building: color-mix(in srgb, var(--accent) 14%, var(--mist));
+  --map-road: var(--surface);
+  --map-casing: color-mix(in srgb, var(--edge) 34%, var(--mist));
+  --map-main: color-mix(in srgb, var(--care) 60%, var(--surface));
+  --map-wall: color-mix(in srgb, var(--accent) 62%, var(--mist));
+  --map-words: var(--ink);
+  --map-halo: var(--surface);
+  --pin-edge: var(--surface);
 }
 :root[data-theme="night"] {
   color-scheme: dark;
@@ -66,6 +80,18 @@
   --card-shadow: 0 1px 2px #00000033, 0 5px 0 -1px #21383b, 0 12px 26px #00000033;
   --lift-shadow: 0 -12px 40px #00000066;
   --dock-shadow: 0 6px 24px #00000080;
+  --map-shadow: 0 1px 3px #00000080, 0 3px 10px #00000059;
+  --map-sea: color-mix(in srgb, var(--panel) 30%, var(--bg));
+  --map-land: var(--surface);
+  --map-sand: color-mix(in srgb, var(--care) 60%, var(--surface));
+  --map-green: color-mix(in srgb, var(--lower) 62%, var(--surface));
+  --map-building: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  --map-road: color-mix(in srgb, var(--edge) 38%, var(--surface));
+  --map-casing: color-mix(in srgb, var(--bg) 60%, var(--surface));
+  --map-main: color-mix(in srgb, var(--accent) 36%, var(--surface));
+  --map-wall: color-mix(in srgb, var(--accent) 70%, var(--surface));
+  --map-halo: var(--bg);
+  --pin-edge: var(--edge);
 }
 
 /* Registered colours fade as one, so nothing lags behind the background. */
@@ -83,3 +109,14 @@
 @property --on-lower { syntax: "<color>"; inherits: true; initial-value: #0c4f46; }
 @property --care { syntax: "<color>"; inherits: true; initial-value: #ffdda4; }
 @property --on-care { syntax: "<color>"; inherits: true; initial-value: #553000; }
+@property --map-sea { syntax: "<color>"; inherits: true; initial-value: #a9c0c0; }
+@property --map-land { syntax: "<color>"; inherits: true; initial-value: #f4f0e8; }
+@property --map-sand { syntax: "<color>"; inherits: true; initial-value: #ffebcb; }
+@property --map-green { syntax: "<color>"; inherits: true; initial-value: #d0dbcc; }
+@property --map-building { syntax: "<color>"; inherits: true; initial-value: #e2d6c5; }
+@property --map-road { syntax: "<color>"; inherits: true; initial-value: #fffefa; }
+@property --map-casing { syntax: "<color>"; inherits: true; initial-value: #c5c8c1; }
+@property --map-main { syntax: "<color>"; inherits: true; initial-value: #ffebc7; }
+@property --map-wall { syntax: "<color>"; inherits: true; initial-value: #b38a5d; }
+@property --map-words { syntax: "<color>"; inherits: true; initial-value: #163436; }
+@property --map-halo { syntax: "<color>"; inherits: true; initial-value: #fffefa; }

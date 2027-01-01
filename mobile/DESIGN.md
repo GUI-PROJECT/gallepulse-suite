@@ -60,5 +60,14 @@ Real Galle places. The photo's own soft colour holds the space, then it fades in
 - "Illustrative photo" is on every photo that does not show that exact place.
 - The main button sits in a bar at the bottom. At a Red beach the bar starts with "Do not swim".
 
+## Map
+- Our own drawing of OpenStreetMap data. Its colours are mixed from the tokens above in `tokens.css` (`map-sea`, `map-land`, `map-wall`). Fort walls are ochre, so the Fort is found first.
+- Pins are 44: a teal circle with the category icon, a pale circle with a number for several. A beach is a pill with its sea icon and words, and never joins a number. The chosen pin grows by a quarter.
+- Chips above, List and Locate below, the card near the thumb. The zoom buttons leave while a card is open.
+
+## Events
+- The next event is the photo card with the time in `display`. The rest are line rows with a large time.
+- State under the name: ticket "18 places left", eye "Watching only", struck circle "Full", crossed calendar "Suspended" with its reason.
+
 ## Movement
 160 ms for taps, 240 ms for pages and sheets, `cubic-bezier(.2,.7,.2,1)`. Forward comes from the right, back from the left, sheets from below. SOS and sea warnings do not move. The Day to Night fade is 1 second. Reduced motion removes all of it.

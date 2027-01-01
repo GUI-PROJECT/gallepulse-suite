@@ -73,13 +73,17 @@ test("the release build has no 3D, video, sample data or developer pages, and st
   const seeds = readFileSync(new URL("../src/seeds.js", root), "utf8");
   const names = [...seeds.matchAll(/^ {4}"([^"]{6,40})",\r?\n {4}"(?:attractions|beaches|food|hotels|events)"/gm)].map((m) => m[1]);
   assert.ok(names.length > 10);
-  // Photo credits come from the two credit files and may name a place.
-  const credits = readFileSync(new URL("../src/photos.json", root), "utf8") + read("src/photos/credits.json");
+  // Photo credits and the street names of the map may name a place.
+  const credits = readFileSync(new URL("../src/photos.json", root), "utf8") + read("src/photos/credits.json") + read("src/map/galle.json");
   for (const word of [...names.filter((n) => !credits.includes(n)), "WebGLRenderer", "Nila Silva", "Examples only", "New address", "127.0.0.1:5180"])
     assert.ok(!text.includes(word), "found " + word);
-  const size = (wanted) => list.filter((f) => f.endsWith(".webp") === wanted).reduce((n, f) => n + statSync(f).size, 0);
-  assert.ok(size(false) < 1e6);
-  assert.ok(size(true) < 6e6);
+  // The map's data has its own limit.
+  const isMap = (f) => /[\\/]galle-[\w-]+\.js$/.test(f), isPhoto = (f) => f.endsWith(".webp");
+  const size = (test) => list.filter(test).reduce((n, f) => n + statSync(f).size, 0);
+  assert.equal(list.filter(isMap).length, 1);
+  assert.ok(size(isMap) < 1.5e6);
+  assert.ok(size((f) => !isMap(f) && !isPhoto(f)) < 1e6);
+  assert.ok(size(isPhoto) < 6e6);
 });
 test("the app's https://localhost page may call the local server on 127.0.0.1", async () => {
   const fake = await fakeServer();

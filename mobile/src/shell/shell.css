@@ -352,3 +352,91 @@
 @media (max-height: 500px) {
   .calls, .action { position: static; }
 }
+/* The map fills the page under the header. Everything else lies over it. */
+@layer components {
+  .page:has(> .map) { max-width: none; height: 100%; padding: 0; gap: 0; }
+  .map { position: relative; flex: 1; min-height: 0; overflow: clip; isolation: isolate; background: var(--map-land); }
+  .map-ground { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .map-view { position: absolute; inset: 0; overflow: clip; touch-action: none; user-select: none; }
+  .map-view:focus-visible { outline-offset: -4px; }
+  .map-view .leaflet-pane { position: absolute; left: 0; top: 0; }
+  .map-note { position: absolute; inset: 72px 12px auto; }
+  .map-over { position: absolute; z-index: 2; inset: 0 0 auto; pointer-events: none; }
+  .map-over > * > *, .map-under > * { pointer-events: auto; }
+  .map-chips { display: flex; gap: 8px; padding: 10px 12px; overflow: auto hidden; scrollbar-width: none; pointer-events: auto; }
+  .map-chips .chip { flex: none; background: var(--surface); box-shadow: var(--map-shadow); }
+  .map-chips .chip[aria-pressed="true"] { background: var(--primary); }
+  .map-words { display: grid; gap: 8px; padding: 0 12px; }
+  .map-words > * { box-shadow: var(--dock-shadow); }
+  .map-under { position: absolute; z-index: 2; inset: auto 0 0; display: grid; gap: 10px; padding: 0 12px 4px; pointer-events: none; }
+  .map-under > .map-tools { display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none; }
+  .map-tools > *, .map-buttons > * { pointer-events: auto; }
+  .button.quiet.map-swap { background: var(--surface); box-shadow: var(--map-shadow); padding-inline: 18px 22px; }
+  .map-tools > .map-buttons { display: grid; gap: 10px; pointer-events: none; }
+  .map-buttons > span { display: grid; border-radius: 24px; background: var(--surface); box-shadow: var(--map-shadow); }
+  .map-buttons button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 24px; color: var(--ink); }
+  .map-buttons > button { background: var(--surface); box-shadow: var(--map-shadow); }
+  .map-buttons > .on { color: var(--accent); }
+  .map-buttons span button + button { border-top: 1px solid var(--line); border-radius: 0 0 24px 24px; }
+  .map-credit { position: relative; justify-self: start; padding: 1px 8px; border-radius: 8px; background: var(--surface); font-size: min(0.75rem, 4.4vw); line-height: 1.5; color: var(--ink); }
+  .map-credit::after { content: ""; position: absolute; inset: -14px 0 -8px; }
+
+  .map-card { position: relative; width: 100%; max-width: 480px; max-height: 46dvh; margin: 0 auto; overflow: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: var(--dock-shadow); animation: rise var(--move) var(--ease); }
+  .map-card .photo-card { padding-bottom: 0; border: 0; box-shadow: none; background: none; }
+  .map-card .photo-card-words { padding-right: 44px; }
+  .map-card > .round { position: absolute; top: 2px; right: 2px; }
+  .map-card-foot { position: sticky; bottom: 0; background: var(--surface); display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 8px 8px; }
+  .map-card-foot .button { flex: 1 1 auto; min-height: 48px; padding: 8px 14px; font-size: min(1rem, 5.6vw); }
+
+  .pin-spot { position: absolute; width: 0; height: 0; }
+  .pin-spot.picked { z-index: 2; }
+  .pin {
+    position: absolute;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 44px;
+    height: 44px;
+    border: 3px solid var(--pin-edge);
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--on-photo);
+    box-shadow: var(--map-shadow);
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translate(-50%, -50%);
+    transition: transform var(--quick) var(--ease);
+  }
+  .pin.many { background: var(--surface); border-color: var(--panel); color: var(--ink); font-size: 1rem; }
+  [data-theme="night"] .pin { border-width: 2px; }
+  [data-theme="night"] .pin.many { border-color: var(--ink); }
+  .pin.sea { padding: 0 12px 0 9px; font-size: 0.8125rem; z-index: 1; }
+  .pin.sea.lower { background: var(--lower); color: var(--on-lower); }
+  .pin.sea.care { background: var(--care); color: var(--on-care); }
+  .pin.sea.stop { background: var(--stop); color: var(--on-stop); }
+  .pin.sea.unknown { background: var(--mist); color: var(--ink); }
+  .pin[aria-pressed="true"] { transform: translate(-50%, -50%) scale(1.25); }
+  .pin:not(.sea)[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
+  .map-here, .map-here > * { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+  .map-here i { border: 2px solid var(--accent); border-radius: 50%; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  .map-here b { width: 20px; height: 20px; border: 4px solid var(--surface); border-radius: 50%; background: var(--accent); box-shadow: var(--map-shadow); }
+
+  .map-list { display: grid; gap: 8px; }
+  .map-list .map-chips { position: sticky; z-index: 1; top: 0; margin: -16px -16px 0; background: var(--bg); }
+  .map-list .map-chips .chip { box-shadow: none; }
+  .map-list-foot { position: sticky; z-index: 1; bottom: 12px; display: grid; justify-items: start; gap: 8px; }
+  .map-list-foot > * { box-shadow: var(--dock-shadow); }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(24px); } }
+@layer components {
+  .one-line { flex-wrap: nowrap; margin: -6px -16px; padding: 6px 16px; overflow: auto hidden; scrollbar-width: none; }
+  .one-line .chip { flex: none; }
+  .photo-card-big { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font: 400 2.75rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .photo-card-big small { font: 600 1rem/1.3 var(--font-sans); letter-spacing: 0; color: var(--accent); }
+  .event-state { display: flex; align-items: center; gap: 6px; font-size: 0.875rem; font-weight: 650; }
+  .event-state svg { flex: none; }
+  .event-state:is(.book, .now) { color: var(--on-lower); }
+  .event-state:is(.watch, .full, .past) { color: var(--muted); }
+  .event-state.off { color: var(--accent); }
+}

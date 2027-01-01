@@ -14,6 +14,11 @@ export const photoCredits = [...listingCredits, ...otherCredits];
 /* Share-alike licences pass on to our edited version. */
 export const shareAlike = (c) => c.licence.startsWith("CC BY-SA");
 
+/* `date` is the day of the data, printed by scripts/map.mjs. */
+export const mapCredit = {
+  name: "© OpenStreetMap contributors", source: "https://www.openstreetmap.org/copyright",
+  licence: "ODbL 1.0", licenceLink: "https://opendatacommons.org/licenses/odbl/1-0/", date: "2027-01-01",
+};
 export const ownArtwork = [
   { name: "GallePulse logo", files: ["src/shell/Logo.jsx"] },
   { name: "App icon and opening screen", files: ["res/drawable/ic_launcher_foreground.xml", "res/drawable/splash.xml"] },

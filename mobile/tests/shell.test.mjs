@@ -19,7 +19,7 @@ test("the header SOS hides only on the SOS screen and nothing moves", async () =
     if (big) await page.addStyleTag({ content: "html{font-size:200%}" });
     const sos = page.locator(".sos-button");
     const height = () => page.locator(".top").evaluate((e) => e.getBoundingClientRect().height);
-    await title(page, "Around Galle");
+    await title(page, "Map");
     await page.evaluate(() => document.fonts.ready);
     const before = await height();
     await sos.click();
@@ -29,7 +29,7 @@ test("the header SOS hides only on the SOS screen and nothing moves", async () =
     assert.equal(await page.getByRole("button", { name: "Back" }).isVisible(), true);
     assert.equal(await height(), before);
     await page.getByRole("button", { name: "Back" }).click();
-    await title(page, "Around Galle");
+    await title(page, "Map");
     assert.equal(await sos.isVisible(), true);
     assert.equal(await height(), before);
   }
@@ -66,14 +66,14 @@ test("Back closes a sheet, goes up, returns to Explore, then leaves", async () =
 });
 test("each tab remembers its page and scroll", async () => {
   const page = await open("/more");
-  await page.getByRole("button", { name: "Photo credits" }).click();
-  await title(page, "Photo credits");
+  await page.getByRole("button", { name: "Credits" }).click();
+  await title(page, "Credits");
   await page.evaluate(() => { document.querySelector("main").scrollTop = 500; });
   await page.waitForTimeout(150);
   await tab(page, "Map");
-  await title(page, "Around Galle");
+  await title(page, "Map");
   await tab(page, "More");
-  await title(page, "Photo credits");
+  await title(page, "Credits");
   assert.equal(await page.evaluate(() => document.querySelector("main").scrollTop), 500);
 });
 test("an error shows Try again and it works", async () => {

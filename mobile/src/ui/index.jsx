@@ -23,16 +23,18 @@ export function Button({ kind = "main", icon: Icon, busy, disabled, href, classN
   );
 }
 
-/* `side` puts a small photo beside the words. `status` is an icon and words. */
-export function PhotoCard({ photo, alt, kind, type, title, facts = [], status, note, side, onClick, ...rest }) {
+/* `side` puts a small photo beside the words. `status` is an icon and words.
+   `big` is a large time above the title. */
+export function PhotoCard({ photo, alt, kind, type, big, title, facts = [], status, note, side, ratio = "3 / 2", onClick, ...rest }) {
   const Tag = onClick ? "button" : "article";
   return (
     <Tag className={"photo-card" + (side ? " side" : "")} {...rest} {...(onClick && { type: "button", onClick })}>
       <span className="photo-card-top">
-        <Photo id={photo} alt={alt} kind={kind} ratio={side ? "1" : "3 / 2"} />
+        <Photo id={photo} alt={alt} kind={kind} ratio={side ? "1" : ratio} />
         {type && <span className="plate">{type}</span>}
       </span>
       <span className="photo-card-words">
+        {big && <span className="photo-card-big">{big}</span>}
         <strong>{title}</strong>
         {status}
         <span className="facts">{facts.map((fact) => <span key={fact}>{fact}</span>)}</span>
@@ -55,8 +57,8 @@ export function PaperCard({ kicker, title, children, stub }) {
   );
 }
 
-/* `big` is a large time or date at the start of the row. */
-export function LineRow({ icon: Icon, big, title, note, value, href, onClick, ...rest }) {
+/* `big` is a large time or date at the start of the row. `status` is an icon and words. */
+export function LineRow({ icon: Icon, big, title, status, note, value, href, onClick, ...rest }) {
   const Tag = href ? "a" : onClick ? "button" : "div";
   return (
     <Tag
@@ -69,6 +71,7 @@ export function LineRow({ icon: Icon, big, title, note, value, href, onClick, ..
       {big && <span className="line-big">{big}</span>}
       <span className="line-words">
         <strong>{title}</strong>
+        {status}
         {note && <span className="small muted">{note}</span>}
       </span>
       {value && <span className="line-value">{value}</span>}
