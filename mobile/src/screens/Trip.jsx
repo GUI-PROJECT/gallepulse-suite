@@ -1,5 +1,10 @@
 import { QRCodeSVG } from "qrcode.react";
-import { EmptyState, Message, PaperCard } from "../ui";
+import { EmptyState, Message, PaperCard, PhotoCard } from "../ui";
+import { leadPhotos } from "../data/gallery";
+import { useSaved } from "../data/saved";
+import { seaLevels } from "../data/sea";
+import { HeartButton } from "../parts/Gallery";
+import PlaceCard from "../parts/PlaceCard";
 import { useData } from "../data/store";
 import { galleDay, galleTime, usePublic } from "../data/view";
 import { passStatus } from "../../../src/office";
@@ -31,11 +36,31 @@ function TicketCard({ ticket, data, copy }) {
     </PaperCard>
   );
 }
+function Saved({ data }) {
+  const saved = useSaved((s) => s.saved);
+  const levels = data ? seaLevels(data) : [];
+  const places = new Map((data?.listings ?? []).map((p) => [p.id, p]));
+  const photos = leadPhotos([...places.values()].filter((p) => saved.some((s) => s.id === p.id)));
+  return (
+    <section className="grid gap-4" aria-labelledby="saved">
+      <h2 id="saved">Saved places</h2>
+      {saved.map((s) => (
+        <div key={s.id} className="saved">
+          {data
+            ? <PlaceCard side spot={"saved-" + s.id} place={places.get(s.id)} name={s.name} photo={photos.get(s.id)} {...{ data, levels }} />
+            : <PhotoCard side kind={s.type} title={s.name} facts={["Connect to see details"]} />}
+          <HeartButton place={s} />
+        </div>
+      ))}
+    </section>
+  );
+}
 export default function Trip() {
   const { mine, copy, problem, mineAt } = useData();
   const data = usePublic();
   const tickets = mine?.tickets ?? [];
   const old = copy?.tickets ?? [];
+  const saved = useSaved((s) => s.saved.length);
   return (
     <>
       <h1>My <em>trip</em></h1>
@@ -52,9 +77,10 @@ export default function Trip() {
           {old.map((t) => <TicketCard key={t.id} ticket={t} copy />)}
         </section>
       )}
-      {!tickets.length && !old.length && (
-        <EmptyState photo={42} alt="Clock tower on the Galle ramparts" title="No tickets here yet" action={explore}>
-          Booking is not ready in this version. Your tickets will be kept here.
+      {saved > 0 && <Saved data={data} />}
+      {!tickets.length && !old.length && !saved && (
+        <EmptyState photo={42} alt="Clock tower on the Galle ramparts" title="Nothing saved yet" action={explore}>
+          Tap the heart on a place to keep it here. Booking is not ready in this version.
         </EmptyState>
       )}
     </>

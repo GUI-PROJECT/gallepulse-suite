@@ -7,7 +7,7 @@ export async function fakeServer() {
   let server;
   const fake = {
     down: false, stream: true, refuse: false, fail: 0, devices: 0, calls: [], rejected: new Set(), tokens: [],
-    tickets: [],
+    tickets: [], reviews: [], enquiries: [], sent: [], lose: false, // `lose` saves, then the answer never arrives
     state: {
       generation: 0, revision: 1, time: "16:10", paused: true, demoAnchorMs: galle("16:10"), realAnchorMs: 0,
       coast: [], offers: [], reviews: [],
@@ -64,7 +64,23 @@ export async function fakeServer() {
       const token = req.headers.authorization?.slice(7);
       if (fake.refuse || fake.rejected.has(token)) return send(401, { error: "unauthorized", message: "Register again." });
       const own = token === fake.tokens[0] ? fake.tickets : [];
-      return send(200, { generation: 0, revision: fake.state.revision, name: "", tickets: own, alerts: [], enquiries: [], reviews: [] });
+      return send(200, { generation: 0, revision: fake.state.revision, name: "", tickets: own, alerts: [], enquiries: fake.enquiries, reviews: fake.reviews });
+    }
+    if (route === "reviews" || route === "enquiry") {
+      let text = "";
+      req.on("data", (d) => (text += d));
+      return req.on("end", () => {
+        const body = JSON.parse(text);
+        const id = body.requestId ?? body.actionId;
+        const first = !fake.sent.some((s) => s.id === id);
+        fake.sent.push({ id, route, body });
+        if (first && route === "enquiry") fake.enquiries.unshift({ id, ...body.item, status: "pending" });
+        if (first && route === "reviews") {
+          fake.reviews = [{ id: "R-1", place: body.placeId, stars: body.stars, comment: body.comment, status: "pending" }];
+        }
+        if (fake.lose) return req.socket.destroy();
+        setTimeout(() => (route === "enquiry" ? send(200, { ok: true }) : send(201, fake.reviews[0])), 150);
+      });
     }
     return send(404, { error: "not_found", message: "Nothing here" });
   }
