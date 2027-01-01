@@ -19,10 +19,13 @@ export function councilServer() {
       );
       const read = db.prepare("SELECT content FROM catalogue WHERE id=1");
       const write = db.prepare("UPDATE catalogue SET content=? WHERE id=1");
-      const html = readFileSync("dist/index.html", "utf8").replace(
-        "<head>",
-        '<head><meta name="gp-server" content="local">',
-      );
+      const page = (name) =>
+        readFileSync(".cloud/" + name + ".html", "utf8").replace(
+          "<head>",
+          '<head><meta name="gp-server" content="local">',
+        );
+      const web = page("index"),
+        admin = page("office");
       const streams = new Set();
       const heartbeat = setInterval(() => {
         for (const s of streams) s.write(": active\n\n");
@@ -48,7 +51,7 @@ export function councilServer() {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "no-store",
           });
-          return res.end(html);
+          return res.end(url.pathname.startsWith("/admin") ? admin : web);
         }
         res.setHeader("Cache-Control", "no-store");
         const send = (status, data) => {

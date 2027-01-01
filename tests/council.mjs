@@ -82,12 +82,14 @@ try {
     .getByRole("heading", { name: "Test lighthouse proposal" })
     .waitFor({ timeout: 1000 });
   console.log("Editor proposal and administrator approval passed");
-  const offline = new URL("../dist/GallePulse-Admin.html", import.meta.url)
-    .href;
+  const offline = new URL(
+    "../../gallepulse-admin/dist/GallePulse-Admin.html",
+    import.meta.url,
+  ).href;
   await a.goto(offline).catch((e) => {
     if (!String(e).includes("ERR_ABORTED")) throw e;
   });
-  await a.waitForURL(/#\/admin/);
+  await a.waitForURL(/GallePulse-Admin\.html/);
   await press("Sign in");
   await press("Edit Galle Lighthouse");
   await a.waitForFunction(
@@ -96,7 +98,7 @@ try {
   assert.deepEqual(errors, []);
   console.log("Offline admin and street map passed");
 } catch (e) {
-  await a.screenshot({ path: "review/council-error.jpg" });
+  await a.screenshot({ path: "review/council-error.jpg" }).catch(()=>{});
   throw e;
 } finally {
   await browser.close();

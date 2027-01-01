@@ -235,7 +235,10 @@ export default {
     if (!/^\/(?:index\.html|(?:admin|web)(?:\/.*)?)?$/.test(url.pathname))
       return env.ASSETS.fetch(request);
     const page = await env.ASSETS.fetch(
-      new Request(new URL("/", url), { method: "GET" }),
+      new Request(
+        new URL(url.pathname.startsWith("/admin") ? "/office" : "/", url),
+        { method: "GET" },
+      ),
     );
     const html = (await page.text()).replace(
       "<head>",

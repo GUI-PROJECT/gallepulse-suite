@@ -34,7 +34,10 @@ const b = await chromium.launch({ channel: "chrome" });
 try {
   const p = await b.newPage();
   await p.setContent('<input type="file">');
-  for (const path of ["desktop/icon.png", "public/images/32.jpg"]) {
+  for (const path of [
+    "../gallepulse-admin/desktop/icon.png",
+    "../gallepulse-web/public/images/32.jpg",
+  ]) {
     await p.locator("input").setInputFiles(path);
     const bytes = Buffer.from(
       await p.evaluate(async () => {

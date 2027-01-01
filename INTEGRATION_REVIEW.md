@@ -1,46 +1,32 @@
-# GallePulse integration review
+# GallePulse website and Council desktop review
 
-## Windows 1.1 and shared hosting
+**Verdict** Both clients are ready for the next integration milestone. Address the phone map controls before assessment. A working demo alone does not establish final rubric compliance.
 
-The hosted site now uses one persistent catalogue, protected staff access and live updates. Tests from installed Electron to independent Chrome and Edge mobile emulation observed 1.78 and 1.64 seconds respectively in one run. Reconnect, reload, visitor enquiry handling, staff access restrictions and sign-out passed. The earlier browser isolation and reset observations below apply to the previous deployment only. See the README for current instructions.
+## Scope and decisions
 
-## Hosted image update
+The lecturer's Galle Fort & Galle City App Project Plan takes priority. The review also used EC3404_Project_Guideline_Galle_Port_Tourism.pdf, CLAUDE.md, project_brief.md, GallePulse_PRD_v3.md (v4.1) and work_split.md. The previous combined review remains at commit d9e7149.
 
-Installed Electron saved two uploads in a private draft and reopened the draft after restarting. Direct public photo requests were denied before publication. Chrome and Edge in mobile emulation decoded the published images automatically. Navigation and reload passed. After restoring the original gallery, both uploaded copies remained available to staff and returned 404 to visitors. Offline mode still uses previews.
+| Requirement | Evidence and remaining work |
+| --- | --- |
+| Responsive tourist site | The tested routes exceed the six-page minimum. Search, categories, listings, details, map, events, visitor profile, saved trips, Ask Galle and contact flows were exercised. A responsive browser layout still leaves the separate tourist mobile deliverable to demonstrate. |
+| Municipal desktop | Electron covers staff sign-in, dashboard, listing and restaurant editing, location links, reviews, event approval and scheduling, ticket check-in, messages, alerts and publication. Role selection is simulated. Demonstrate a staff edit reaching a visitor. |
+| GUI-first delivery | Retain the database-free rehearsal. Hosted sync and persistent photos extend the original preview-only scope at the team's request. The lecturer's flexible GUI direction informed the React and Electron choice. Confirm how the written guideline's .NET and submission instructions will be marked before hand-in. |
+| Team and assessment | Align the two-lead work split with the lecturer's individual ownership expectations. Record actual contributions by all four members, design iterations and weekly reviews. Prepare the Figma evidence, report within 15 pages and video within five minutes. |
 
-## Original review
+## Verification
 
-This review covers the visitor website and council office at initial suite commit fc5d68e. It supersedes the earlier individual audits for integration and deployment.
+- Web and admin lint and production builds passed. Web regression coverage included 360, 768 and 1280 px layouts, ten routes and both themes. Selected motion and narrow-screen runs ranged from 320 to 1440 px. Checks included lighthouse approach, forward and reverse spiral, card entry, circular favourites, swipes, keyboard navigation, sticky header, footer reveal, theme persistence and offline reload.
+- All 16 staff views were exercised in both themes. Checks included chart interaction, drag and pause, reduced motion, touch and WebGL fallback, keyboard focus, interrupted drafts, undo, duplicate actions, event conflicts, review handling, export, tickets, suspension and SOS. The installed Windows shell and a fresh unpacked Electron build were tested separately, including publish, reload and enquiry reply.
+- Local SQLite tests covered draft privacy, publication across profiles, stale writes, receipts, ticket issue and check-in, inbox replies, coastal updates and JPEG/PNG storage with deduplication.
+- An isolated local Cloudflare Worker ran with a temporary Electron profile and independent Chrome and mobile-sized Edge sessions. Tests covered invalid images, unauthorized access, private draft URLs, multiple uploads, restart recovery, publication, image decoding, gallery navigation, reload, removal, reconnect, enquiry privacy and sign-out. Both visitors saw the update in 757 ms in one local run. This is not a production latency guarantee. Removed images remained in the staff library.
+- After deployment the installed Windows client and a 360 px Chrome session read the same hosted revision (9). Staff could see two library items. The visitor response excluded private records and anonymous library access returned 401. These hosted checks were read-only. No public listing was edited to measure propagation.
+- Mobile checks used browser emulation. Physical phones, continuous frame timing, subjective audio quality, full contrast and screen-reader coverage remain unverified. The tests sampled current interactions and animation paths. They do not establish that every frame or possible input combination works.
 
-## Scope and decision
+## Recommended order
 
-The lecturer's Galle Fort & Galle City App Project Plan takes priority. The compatible parts of EC3404_Project_Guideline_Galle_Port_Tourism, project_brief.md, GallePulse_PRD_v3.md (v4.1), CLAUDE.md and work_split.md inform the checks below. The assessment can run as a database-free React GUI. Connected modes are optional. The scope here excludes the separate tourist mobile app and watch.
+1. **Phone accessibility.** At 360 × 780 the map zoom controls measured 30 × 30 CSS pixels and pins 38 × 38. Increase hit areas to at least 44 × 44 per guideline page 6. Check crowded pins and attribution links, keyboard focus, zoom, 4.5 to 1 normal-text contrast and reduced motion. Test on a slower phone with WebGL enabled and disabled.
+2. **Data and pilot readiness.** Verify landmark pins and external destinations individually, especially Lloyd Tower and illustrative area records. Use fictional records only. Before real deployment replace the shared staff key and simulated roles with individual authorization, define backup and image deletion policies, test recovery and enforce upload and request limits. The library retains optimized images after removal from listings. Monitor snapshot size and enquiry limits. Add cross-repository schema checks for catalogue changes.
+3. **Assessment evidence.** Observe at least three outside testers completing tasks T4, T5, T6 and T9 without guidance. Measure the team's 90% task success and SUS 75 goals. Connect the mobile ticket, sea alert and SOS story to the council demo, then the bonus watch and presenter flow. These deliverables were outside this two-client audit.
+4. **Optional expansion.** Defer the PRD's lower-priority checkout and QR receipt, named itineraries, tides hub, language expansion, souvenir cart and offline guide simulation until core assessment evidence is complete.
 
-Proceed with the next client while keeping the local lecturer demo available. The core two-screen demonstration works. Avoid promising sub-second cloud updates or a completed four-client submission.
-
-## Evidence by task
-
-| Area | Observed coverage | Remaining verification |
-| --- | --- | --- |
-| Responsive discovery, WEB-01–03, 10–12 | Search, category and event browsing, filters, gallery, details, map, contact and return navigation. The split layout hides the list in map mode below 1024 px. Card focus and hover drive the map selection. | Check entrance-level location accuracy on site. See [map notes](public/map-sources.md). Keep unverified locations such as Lloyd Tower labelled. |
-| Officer workflow, ADM-01–06, 14–17 | Dashboard, managers, draft and publication, event slots, issuing passes, roles, moderation and enquiries. Published edits reach the visitor view. | Demonstrate a new restaurant and attraction from scratch. The hosted office supports persistent uploads. Offline file previews are temporary. |
-| Operations, ADM-07–13 | Check-in, coastal restrictions, simulated SOS, offers, analytics, governance and export screens. | Verify mobile and watch delivery with those clients when built. The seeded alerts and location previews simulate device events. |
-| Website motion | Lighthouse approach, spiral, card entry, local favourites, touch and keyboard, sticky listing navigation and shore footer exercised across desktop and phone sizes. | Confirm perceived pacing, sound after user interaction and GPU load on physical phones. |
-| Office motion | Sixteen office views in light and dark, interactive chart, scene rotation and pause, touch, reduced motion and WebGL fallback. | Check the presentation laptop with both windows visible, including after sleep or reconnect. |
-
-WEB-04–09 are optional P3 work. Outstanding full flows include web checkout with receipt, the three named itineraries, the complete visitor information hub and sample tide table, five languages, shared souvenir cart and simulated offline guide download. Existing trip planning, ticket viewing and offline launchers cover portions of those ideas.
-
-## Test record
-
-- Passed lint, local build, cloud build and npm test. Chrome layout checks included 360, 768 and 1280 px, with additional phone tests down to 320 px. Browser emulation does not measure native Safari performance or guarantee frame rates.
-- Visitor checks included visitor, approach, landingScroll, favourites, surf, transit and swipe in tests/. Transit and swipe passed on a clean server rerun after the build files changed during testing.
-- officePlus and officeMotion exercised keyboard focus, shortcuts, alerts during editing, reset invalidation, duplicate actions, map, calendar, reviews, narrow navigation, export and print preview.
-- server.mjs used an isolated local SQLite backend and separate browser profiles. Draft privacy, publication within one second, visitor acknowledgement, ticket issue and check-in, enquiry and reply, suspension and stale-write rejection passed.
-- hosted.mjs used a fresh Chrome profile on the live Worker, a visitor tab in that profile and an independent browser context. Publication, reload persistence, isolation and reset passed three times. Publish click to visible heading took 5.39, 5.41 and 5.89 seconds. These timings include the network and rendering. They do not identify the bottleneck. The full local test suite was not repeated against the public URL.
-
-## Next checks in priority order
-
-1. Use the local connected build for timed demonstrations. For cloud performance, instrument the write, notification and catalogue fetch separately. Test recovery under slow and intermittent connections before relying on a remote presentation.
-2. Confirm the remaining pins and run T4, T5, T6 and T9 with people unfamiliar with the UI. Record task success, usability scores and design evidence alongside the Figma prototype. Automated checks cannot establish the team's 90% unassisted or SUS 75 targets.
-3. Agree on the mobile data contract before implementing shared tickets, alert expiry and SOS. A responsive website is only the visitor web deliverable. The hosted sandbox intentionally isolates browser profiles. Production use would require verified identities, server-enforced authorization and a separate data retention plan.
-
+See [build and test instructions](README.md). The public suite contains shared services and deployment on main. Earlier combined source and published Windows downloads remain accessible in its history and releases. Private client repositories control access to future source changes only.

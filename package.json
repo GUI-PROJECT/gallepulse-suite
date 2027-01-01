@@ -1,43 +1,19 @@
 {
-  "name": "gallepulse",
+  "name": "gallepulse-suite",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build:cloud": "vite build --outDir .cloud",
-    "build": "vite build && node offline.mjs",
+    "dev": "node preview.mjs",
+    "build": "npm --prefix ../gallepulse-web run build && npm --prefix ../gallepulse-admin run build && npm run assemble",
+    "assemble": "node ../gallepulse-admin/bundle.mjs && node assemble.mjs",
     "backend": "npm run build && npm run serve:backend",
     "serve:backend": "vite preview --config backend.config.mjs",
-    "preview": "vite preview",
-    "lint": "eslint src",
-    "test": "node tests/check.mjs && node tests/theme.mjs",
-    "desktop:build": "npm run build:cloud && electron-builder --config desktop/builder.json --win --x64",
-    "desktop:test": "node tests/desktop.mjs",
-    "desktop": "electron desktop"
-  },
-  "dependencies": {
-    "@fontsource-variable/inter": "^6.0.1",
-    "@fontsource-variable/plus-jakarta-sans": "^6.0.1",
-    "@fontsource/instrument-serif": "^6.0.0",
-    "leaflet": "^1.9.4",
-    "lucide-react": "^1.96.0",
-    "qrcode.react": "^4.2.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.188.0",
-    "zustand": "^5.1.1"
+    "test": "node tests/photoStore.mjs && node tests/server.mjs"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@vitejs/plugin-react": "^5.2.0",
-    "electron": "45.8.3",
-    "electron-builder": "26.18.0",
-    "eslint": "^9.39.5",
-    "eslint-plugin-react": "^7.37.5",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
-    "tailwindcss": "^4.3.5",
     "vite": "^7.3.8"
   }
 }

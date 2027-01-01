@@ -9,7 +9,8 @@ const host = "https://gallepulse-suite.appex-property-developers.workers.dev";
 const profile = fs.mkdtempSync(path.resolve(".test-desktop-"));
 const app = await _electron.launch({
   executablePath: path.resolve(
-    process.env.GP_EXE || "release/win-unpacked/GallePulse Council.exe",
+    process.env.GP_EXE ||
+      "../gallepulse-admin/release/win-unpacked/GallePulse Council.exe",
   ),
   args: ["--user-data-dir=" + profile],
   timeout: 60000,

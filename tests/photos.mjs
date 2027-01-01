@@ -21,7 +21,8 @@ const state = () =>
 async function start() {
   app = await _electron.launch({
     executablePath: path.resolve(
-      process.env.GP_EXE || "release/win-unpacked/GallePulse Council.exe",
+      process.env.GP_EXE ||
+        "../gallepulse-admin/release/win-unpacked/GallePulse Council.exe",
     ),
     args: ["--user-data-dir=" + profile],
     timeout: 60000,
@@ -120,7 +121,10 @@ try {
     buffer: Buffer.from("not a photo"),
   });
   await office.getByText("This image cannot be decoded.").waitFor();
-  await input.setInputFiles(["public/images/32.jpg", "public/images/1.jpg"]);
+  await input.setInputFiles([
+    "../gallepulse-web/public/images/32.jpg",
+    "../gallepulse-web/public/images/1.jpg",
+  ]);
   await office
     .getByText(/Saved to the office library/)
     .or(office.locator('.editGrid [role="alert"]'))
