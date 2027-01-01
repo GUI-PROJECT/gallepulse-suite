@@ -5,7 +5,8 @@ import { chromium } from "playwright";
 import { fileURLToPath } from "node:url";
 
 export async function start({ backend } = {}) {
-  if (backend) process.env.GALLEPULSE_BACKEND = backend;
+  // Without a named backend /api leads nowhere. The usual port may hold real data.
+  process.env.GALLEPULSE_BACKEND = backend ?? "http://127.0.0.1:9";
   process.env.NODE_ENV = "development";
   const server = await createServer({
     root: fileURLToPath(new URL("..", import.meta.url)),

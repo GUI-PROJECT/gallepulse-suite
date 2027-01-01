@@ -191,7 +191,8 @@ test("a hosted server uses WebSocket", async (t) => {
   await page.route("https://hosted.test/**", async (r) => {
     const reply = await fetch(r.request().url().replace("https://hosted.test", fake.url), {
       method: r.request().method(), headers: { authorization: r.request().headers().authorization ?? "" },
-    });
+    }).catch(() => null); // the test may already be over
+    if (!reply) return r.abort().catch(() => {});
     await r.fulfill({ status: reply.status, body: Buffer.from(await reply.arrayBuffer()), headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type" } });
   });
   await page.addInitScript(() => localStorage.setItem("CapacitorStorage.server", "https://hosted.test"));
