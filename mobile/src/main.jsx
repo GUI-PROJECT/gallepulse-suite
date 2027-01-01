@@ -14,6 +14,7 @@ import Trip from "./screens/Trip";
 import { Events, MapTab } from "./screens/Tabs";
 import { Credits, More } from "./screens/More";
 import Sos from "./screens/Sos";
+import { Place, Search } from "./screens/Soon";
 
 const screens = {
   "/": Explore,
@@ -23,6 +24,8 @@ const screens = {
   "/more": More,
   "/credits": Credits,
   "/sos": Sos,
+  "/place": Place,
+  "/search": Search,
 };
 // Removed from release builds together with everything it imports.
 if (__DEBUG__) {

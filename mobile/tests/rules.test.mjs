@@ -12,7 +12,7 @@ const words = (hours, time) => openState(hours, galle(time)).words;
 test("open now, in Galle time", () => {
   assert.equal(words("08–18", "08:00"), "Open now, until 18:00");
   assert.equal(words("08–18", "17:59"), "Open now, until 18:00");
-  assert.equal(words("08–18", "18:00"), "Closed now, opens 08:00 tomorrow");
+  assert.equal(words("08–18", "18:00"), "Closed now, opens 08:00");
   assert.equal(words("08–18", "07:59"), "Closed now, opens 08:00");
   assert.equal(words("00–24", "03:00"), "Open all day");
   assert.equal(words("17–24", "20:00"), "Open now, until midnight");

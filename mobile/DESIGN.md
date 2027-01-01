@@ -14,6 +14,7 @@ Taken from the Web's `theme.css`, `style.css` and `visitor.css`. Colour values l
 | `accent` | headline *italic*, active tab, focus | `#95500a` | `#ffdda4` |
 | `lower` / `care` / `stop` | sea levels | green, gold, red | deep green, bronze, red |
 | `sos`, `danger` | SOS and Red sea only | `#c01f2e` | `#c01f2e` |
+| `panel`, `on-panel` | stands in for a missing photo | teal, gold | same |
 | `scrim`, `plate`, `on-photo`, `gold` | words on a photo | dark teal, cream, gold | same |
 
 - Text pairs are 4.5:1 or more, borders and focus 3:1 or more. `npm test` checks both palettes.
@@ -41,10 +42,17 @@ Taken from the Web's `theme.css`, `style.css` and `visitor.css`. Colour values l
 - **Line row:** icon, words, value. A thin line between rows, no box.
 
 ## Status
-Always colour + icon + words. Sea: waves "Lower risk", triangle "Take care", stop sign "Do not swim", clock "No current advice".
+Always colour + icon + words. Sea: waves "Lower risk", triangle "Take care", stop sign "Do not swim", clock "Update due" when the advice has ended. Ended advice keeps its colour and says what it was. Ended green turns grey.
 
 ## Photos
 Real Galle places. The photo's own soft colour holds the space, then it fades in over 240 ms. Words sit on `scrim` or `plate`, never on the bare photo. Night dims photos a little, like the Web.
+
+**No photo:** `panel` with fine sea lines and the category icon. Photos 65, 81 and 82 show Colombo and Tamil Nadu, so they are never used.
+
+## Explore
+- The top photo runs behind the header. While scrolling it shrinks into a strip with the brand, SOS and search.
+- The sea line is always the same height. Red stays as a strip under the small header.
+- Live changes update words in place. New things wait behind "Show new information", and notices lie over the page.
 
 ## Movement
 160 ms for taps, 240 ms for pages and sheets, `cubic-bezier(.2,.7,.2,1)`. Forward comes from the right, back from the left, sheets from below. SOS and sea warnings do not move. The Day to Night fade is 1 second. Reduced motion removes all of it.

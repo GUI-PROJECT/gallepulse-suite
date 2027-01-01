@@ -14,10 +14,11 @@ The visitor app. Rules are in `CLAUDE.md`, the look is in `DESIGN.md`, the backe
 - Screens read `src/data/store.js`. Nothing else calls `fetch`.
 - The device token, the last good data and the saved copy of old tickets are kept in Capacitor Preferences, separately for each server address.
 - A private or loopback address uses SSE, any other address uses WebSocket. `VITE_API_MODE=local` or `hosted` overrides this.
-- Photos are not in the app. They come from the server: `/images/<n>.jpg` or `/api/photos/<id>`.
+- The Web's Galle photos are in `src/photos/` as WebP (2.6 MB), made by `node scripts/photos.mjs`. Admin uploads come from `/api/photos/<id>`.
+- `src/data/when.js` alone decides open now, active offers and next events. Location is read only after a tap and stays in memory.
 
 ## Android
-- App id `lk.gallepulse.visitor`, name GallePulse. Capacitor 9.2.1 (core, android, cli), with App 9.0.3, Keyboard 9.0.0, Preferences 9.0.3 and Splash Screen 9.0.3.
+- App id `lk.gallepulse.visitor`, name GallePulse. Capacitor 9.2.1 (core, android, cli), with App 9.0.3, Geolocation 9.0.1, Keyboard 9.0.0, Preferences 9.0.3 and Splash Screen 9.0.3.
 - Android 8 (SDK 26) or newer, target SDK 37, WebView 111 or newer. Older WebViews see `public/webview.html`.
 - `ANDROID_TOMORROW.md` has the steps for this PC. `android/app/src/main/java/.../LookPlugin.java` gives the native window the page's Day or Night colour.
 - Release builds allow HTTPS only. The debug build also allows `http://127.0.0.1`.

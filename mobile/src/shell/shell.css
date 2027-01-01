@@ -103,28 +103,113 @@
   .tabs [aria-current]::before { transform: none; }
   .tabs [aria-current] svg { color: var(--accent); }
 
-  .hero { position: relative; display: flex; align-items: flex-end; min-height: min(54dvh, 460px); margin: -16px -16px 0; }
-  .hero .photo { position: absolute; inset: 0; border-radius: 0; }
-  .hero-words {
-    position: relative;
-    width: 100%;
-    padding: 72px 16px 20px;
-    background: linear-gradient(to top, var(--scrim) calc(100% - 72px), transparent);
+  /* Explore: the photo runs behind the header and shrinks into it. */
+  .shell:has(.scene) { position: relative; padding-top: var(--sat); }
+  .shell:has(.scene) .top {
+    position: absolute;
+    z-index: 3;
+    inset: var(--sat) var(--sar) auto var(--sal);
+    min-height: 60px;
+    padding-top: 6px;
+    border-color: transparent;
+    color: var(--on-photo);
+    pointer-events: none;
+  }
+  .shell:has(.scene) .sos-button { pointer-events: auto; }
+  .scene {
+    --gone: 0;
+    --words: 150px; /* from the lower edge to the top of the greeting, set by Scene.jsx */
+    position: sticky;
+    z-index: 2;
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 14px;
+    min-height: clamp(292px, 46dvh, 440px);
+    margin: -16px -16px 0;
+    padding: 72px 16px 12px;
     color: var(--on-photo);
   }
-  .hero-words h1 { font-size: 3.5rem; }
-  .eyebrow {
+  .scene-photos { position: absolute; inset: 0; overflow: hidden; isolation: isolate; }
+  .scene-photos .photo { position: absolute; inset: 0; border-radius: 0; }
+  .scene-photos .late { opacity: 0; transition: opacity 1s; }
+  .scene-photos .late.on { opacity: 1; }
+  [data-theme="night"] .scene-photos img { filter: none; }
+  .scene-photos::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    background:
+      linear-gradient(var(--scrim), transparent 72px),
+      linear-gradient(to top, var(--scrim) calc(var(--words) - 20px), transparent calc(var(--words) + 56px));
+  }
+  .scene-photos::after { content: ""; position: absolute; z-index: 1; inset: 0; background: var(--plate); opacity: var(--gone); }
+  .scene-words { position: relative; opacity: calc(1 - 2.5 * var(--gone)); }
+  .scene-words h1 { font-size: 3.25rem; }
+  @media (max-height: 720px) { .scene-words h1 { font-size: 2.75rem; } }
+  .scene-words em { color: var(--gold); }
+  .scene-search {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 12px;
-    margin-bottom: 8px;
-    font-size: 0.75rem;
-    font-weight: 650;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 18px;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--muted);
+    font-weight: 500;
   }
-  .eyebrow::before { content: ""; flex: none; width: 36px; height: 1px; background: var(--gold); }
-  .hero-words em { color: var(--gold); }
+  .scene-search svg { color: var(--accent); }
+  .sea-strip {
+    position: absolute;
+    inset: 100% 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 16px;
+    background: var(--stop);
+    color: var(--on-stop);
+    font-weight: 700;
+    text-align: left;
+    visibility: hidden;
+  }
+  .scene[data-small="true"] .sea-strip { visibility: visible; }
+
+  .row-wide {
+    display: flex;
+    gap: 12px;
+    margin: 0 -16px;
+    padding: 0 16px 20px;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 16px;
+    scrollbar-width: none;
+  }
+  .row-wide > * { flex: none; width: min(82%, 340px); scroll-snap-align: start; }
+  .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tile { position: relative; flex: 1 1 max(28%, 6.2rem); height: 7rem; border-radius: 14px; }
+  .tile:nth-child(-n + 2) { flex-basis: max(40%, 8rem); }
+  .tile .photo { height: 100%; }
+  .tile > span {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 28px 12px 9px;
+    border-radius: 0 0 14px 14px;
+    background: linear-gradient(to top, var(--scrim) 60%, transparent);
+    color: var(--on-photo);
+    font: 700 1rem/1.25 var(--font-head);
+    text-align: left;
+  }
+  .tile:active { transform: scale(0.98); }
+  .dock { position: sticky; z-index: 1; bottom: 12px; height: 0; margin-top: -24px; }
+  .dock > div { position: absolute; inset: auto 0 0; display: grid; gap: 8px; }
+  .dock > div > * { box-shadow: var(--dock-shadow); }
 
   .choice { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--edge); border-radius: 26px; }
   .choice label { position: relative; flex: 1 1 auto; }

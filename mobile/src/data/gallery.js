@@ -7,6 +7,17 @@ export const notGalle = new Set([65, 81, 82]);
 export const galleryOf = (place) =>
   [...new Set(galleryIds(place))].filter((id) => isUpload(id) || (Number.isInteger(id) && !notGalle.has(id)));
 
+/* Places with a photo that is not on the page yet come first. */
+export function freshFirst(places, used = []) {
+  const seen = new Set(used);
+  const fresh = [], rest = [];
+  for (const place of places) {
+    const id = galleryOf(place).find((photo) => !seen.has(photo));
+    seen.add(id);
+    (id === undefined ? rest : fresh).push(place);
+  }
+  return [...fresh, ...rest];
+}
 /* One photo for each place, without the same picture twice where that is possible. */
 export function leadPhotos(places, used = []) {
   const seen = new Set(used);

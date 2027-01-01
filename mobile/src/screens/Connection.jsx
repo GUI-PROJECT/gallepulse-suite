@@ -21,7 +21,8 @@ export function TryAgain({ kind = "quiet", className }) {
     </Button>
   );
 }
-/* One honest line about how fresh the screen is. Nothing when all is well. */
+/* One honest line about how fresh the screen is. Nothing when all is well.
+   It lies over the page, so it never pushes what someone is reading. */
 export default function Connection() {
   const { problem, stateAt, placesAt, state } = useData();
   if (!state) return null;
@@ -30,11 +31,9 @@ export default function Connection() {
       <Message
         kind="offline"
         title={`${problem === "offline" ? "Offline" : "GallePulse is not answering"}. Updated ${galleTime(stateAt)}`}
-      >
-        You see the last saved information. Sea levels may have changed.
-      </Message>
+      />
     );
   if (placesAt < stateAt)
-    return <Message kind="warn" title={`Places not updated since ${galleTime(placesAt)}`}>The server sent an empty list.</Message>;
+    return <Message kind="warn" title={`Places not updated since ${galleTime(placesAt)}`} />;
   return null;
 }

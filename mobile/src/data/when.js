@@ -33,11 +33,7 @@ export function openState(hours, ms) {
   const on = list.find((span) => inside(span, minute));
   if (on) return { open: true, words: on[0] === 0 && on[1] === 1440 ? "Open all day" : "Open now, until " + clock(on[1]) };
   const starts = list.map(([from]) => from).sort((a, b) => a - b);
-  const later = starts.find((from) => from > minute);
-  return {
-    open: false,
-    words: later == null ? `Closed now, opens ${clock(starts[0])} tomorrow` : "Closed now, opens " + clock(later),
-  };
+  return { open: false, words: "Closed now, opens " + clock(starts.find((from) => from > minute) ?? starts[0]) };
 }
 
 export const offerKey = (offer) => [offer.place, offer.message, offer.start, offer.end].join("|");

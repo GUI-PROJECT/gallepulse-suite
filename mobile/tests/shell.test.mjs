@@ -60,7 +60,7 @@ test("Back closes a sheet, goes up, returns to Explore, then leaves", async () =
   await page.goBack();
   await title(page, "More");
   await page.goBack();
-  await title(page, "Discover Galle");
+  await page.locator("h1", { hasText: "Good " }).waitFor();
   await page.goBack();
   await page.waitForURL("about:blank");
 });

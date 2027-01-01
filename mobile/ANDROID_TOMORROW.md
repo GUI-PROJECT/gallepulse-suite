@@ -74,6 +74,7 @@ adb shell am start -n lk.gallepulse.visitor/.MainActivity
 - SOS opens the dialler with 119 and 1990 already typed. **Do not press call.**
 - Live places and sea levels. Airplane mode shows "Offline. Updated ...".
 - Largest system text size.
+- Explore > Show what is near you: the phone asks only after the tap. Try Allow (precise), Allow (approximate) and Do not allow.
 
 ## 8. Five likely errors
 1. **`JAVA_HOME is not set` or `Unsupported class file major version`**: run section 2 again. If the folder is different, look in Android Studio at *Settings > Build Tools > Gradle > Gradle JDK*.

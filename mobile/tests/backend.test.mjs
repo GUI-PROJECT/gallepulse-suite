@@ -26,8 +26,11 @@ test("a sea level changed in Admin reaches the app", { skip: !existsSync(root + 
     const real = await (await fetch(url + "/api/state")).json();
     for (const page of [direct, proxied]) {
       await page.getByText(real.listings.find((p) => p.status === "published" && p.type !== "events").name).first().waitFor();
+      await page.locator(".sea-line").click();
       assert.equal(await page.locator(".sea-status").count(), real.sea.length);
-      assert.equal(await page.locator(".sea-status.stop").count(), 0);
+      assert.equal(await page.locator(".stop").count(), 0);
+      await page.getByRole("button", { name: "Close", exact: true }).click();
+      await page.locator("dialog").waitFor({ state: "detached" });
       await page.locator('.photo-card').first().scrollIntoViewIfNeeded();
       await page.locator('.photo-card .photo[data-state="ready"]').first().waitFor();
     }
@@ -36,9 +39,9 @@ test("a sea level changed in Admin reaches the app", { skip: !existsSync(root + 
     await admin.locator("aside").getByRole("button", { name: "Coastal alerts", exact: true }).click();
     await admin.getByLabel("Risk").first().selectOption("Red");
     await admin.getByRole("button", { name: "Update reading", exact: true }).first().click();
-    for (const page of [direct, proxied]) await page.locator(".sea-status.stop").waitFor({ timeout: 6000 });
-    assert.match(await direct.locator(".sea-status.stop").innerText(), /Do not swim/);
-    await direct.locator(".sea-status.stop").scrollIntoViewIfNeeded();
+    for (const page of [direct, proxied]) await page.locator(".sea-line.stop").waitFor({ timeout: 6000 });
+    assert.match(await direct.locator(".sea-line.stop").innerText(), /Do not swim/);
+    await direct.locator(".sea-line.stop").scrollIntoViewIfNeeded();
     if (process.env.GP_SHOT) await direct.screenshot({ path: process.env.GP_SHOT });
     // The same server, but asked by the APK's page address.
     for (const [origin, allowed] of [["https://localhost", "https://localhost"], ["https://example.com", null]]) {
@@ -47,7 +50,7 @@ test("a sea level changed in Admin reaches the app", { skip: !existsSync(root + 
     }
     server.kill();
     for (const page of [direct, proxied]) await page.getByText(/^Offline\. Updated/).waitFor({ timeout: 12000 });
-    assert.equal(await proxied.locator(".sea-status.stop").count(), 1, "saved advice stays");
+    assert.equal(await proxied.locator(".sea-line.stop").count(), 1, "saved advice stays");
   } finally {
     await app.stop();
     server.kill();

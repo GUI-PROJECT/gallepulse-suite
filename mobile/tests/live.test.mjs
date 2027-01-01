@@ -42,8 +42,9 @@ test("first start shows server places and sea levels, with one registration", as
   page.on("console", (m) => log.push(m.text()));
   page.on("request", (r) => urls.push(r.url()));
   await shown(page, "Test lighthouse");
+  await page.getByRole("button", { name: /Update due.*It was: Do not swim/ }).click();
   await shown(page, "Lower risk");
-  assert.equal(await page.getByText("No current advice").count(), 1, "ended Red advice is not shown as current");
+  assert.equal(await page.getByRole("dialog").getByText("Update due").count(), 1, "ended Red advice is not shown as current");
   assert.equal(await page.getByText("Closed place").count(), 0);
   await settle(() => fake.count("my") > 0);
   assert.equal(fake.devices, 1);
@@ -142,7 +143,7 @@ test("live updates arrive by SSE without the 8-second check", async (t) => {
   assert.equal(fake.count("state"), calm, "no checks while connected");
   fake.state.sea[0].level = "Red";
   fake.push();
-  await shown(page, "Do not swim");
+  await page.locator(".sea-line", { hasText: "Do not swim" }).waitFor();
 });
 test("without a live line it checks every 8 seconds and reconnects more slowly each time", async (t) => {
   const { fake, page } = await setup(t, { clock: true, change: (f) => { f.stream = false; } });
@@ -202,6 +203,7 @@ test("a hosted server uses WebSocket", async (t) => {
 });
 test("times are Galle times on a phone in another country", async (t) => {
   const { page } = await setup(t, { options: { timezoneId: "America/Los_Angeles" } });
+  await page.getByRole("button", { name: /all sea levels/ }).click();
   await shown(page, /Until 20:00/);
 });
 test("each server address keeps its own token", async (t) => {

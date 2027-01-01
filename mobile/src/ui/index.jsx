@@ -55,7 +55,8 @@ export function PaperCard({ kicker, title, children, stub }) {
   );
 }
 
-export function LineRow({ icon: Icon, title, note, value, href, onClick, ...rest }) {
+/* `big` is a large time or date at the start of the row. */
+export function LineRow({ icon: Icon, big, title, note, value, href, onClick, ...rest }) {
   const Tag = href ? "a" : onClick ? "button" : "div";
   return (
     <Tag
@@ -65,6 +66,7 @@ export function LineRow({ icon: Icon, title, note, value, href, onClick, ...rest
       {...rest}
     >
       {Icon && <Icon className="line-icon" size={22} aria-hidden="true" />}
+      {big && <span className="line-big">{big}</span>}
       <span className="line-words">
         <strong>{title}</strong>
         {note && <span className="small muted">{note}</span>}
@@ -106,21 +108,32 @@ const sea = {
   Amber: ["care", TriangleAlert, "Take care"],
   Red: ["stop", OctagonX, "Do not swim"],
 };
-export function SeaStatus({ place, level, reason }) {
+/* An ended level keeps its colour, or turns grey if it was green. Never better. */
+export function seaLook(level, due) {
   const [look, Icon, words] = sea[level] ?? ["unknown", Clock3, "No current advice"];
+  if (!due || !sea[level]) return { look, Icon, words };
+  return { look: level === "Green" ? "unknown" : look, Icon: Clock3, words: "Update due" };
+}
+export function SeaWord({ level, due }) {
+  const { look, Icon, words } = seaLook(level, due);
+  return <span className={"sea-word " + look}><Icon size={16} aria-hidden="true" />{words}{due && `, was ${sea[level][2]}`}</span>;
+}
+export function SeaStatus({ place, level, due, reason }) {
+  const { look, Icon, words } = seaLook(level, due);
   return (
     <div className={"sea-status " + look}>
       <Icon size={26} aria-hidden="true" />
       <div>
         <p className="small">{place}</p>
         <strong>{words}</strong>
+        {due && sea[level] && <p className="small">It was: {sea[level][2]}</p>}
         {reason && <p className="small">{reason}</p>}
       </div>
     </div>
   );
 }
 
-/* shape: card, row or words */
+/* shape: card, row, line or words */
 export function Skeleton({ shape = "words", count = 1, label = "Loading" }) {
   return (
     <div role="status" className="skeletons">
