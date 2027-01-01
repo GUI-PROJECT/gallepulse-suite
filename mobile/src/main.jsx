@@ -4,10 +4,13 @@ import { createRoot } from "react-dom/client";
 import { startTheme } from "./theme";
 import { startNav } from "./shell/nav";
 import { startKeyboard } from "./shell/keyboard";
+import { startData } from "./data/live";
 import ErrorBoundary from "./shell/ErrorBoundary";
 import Shell from "./shell/Shell";
 import { Skeleton } from "./ui";
-import { Events, Explore, MapTab, Trip } from "./screens/Tabs";
+import Explore from "./screens/Explore";
+import Trip from "./screens/Trip";
+import { Events, MapTab } from "./screens/Tabs";
 import { Credits, More } from "./screens/More";
 import Sos from "./screens/Sos";
 
@@ -21,13 +24,18 @@ const screens = {
   "/sos": Sos,
 };
 // Removed from release builds together with everything it imports.
-if (import.meta.env.DEV) {
-  const Kit = lazy(() => import("./dev/Kit"));
-  screens["/dev/kit"] = () => <Suspense fallback={<Skeleton shape="card" />}><Kit /></Suspense>;
+if (__DEBUG__) {
+  const page = (load) => {
+    const Page = lazy(load);
+    return () => <Suspense fallback={<Skeleton shape="card" />}><Page /></Suspense>;
+  };
+  screens["/dev/kit"] = page(() => import("./dev/Kit"));
+  screens["/dev/server"] = page(() => import("./dev/Server"));
 }
 startTheme();
 startNav();
 startKeyboard();
+startData();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ErrorBoundary whole><Shell screens={screens} /></ErrorBoundary>

@@ -6,9 +6,11 @@ import { fileURLToPath } from "node:url";
 
 export async function start({ backend } = {}) {
   if (backend) process.env.GALLEPULSE_BACKEND = backend;
+  process.env.NODE_ENV = "development";
   const server = await createServer({
     root: fileURLToPath(new URL("..", import.meta.url)),
     server: { host: "127.0.0.1", port: 0, strictPort: false, hmr: false, watch: null },
+    cacheDir: "node_modules/.vite-test", // never disturbs a running dev server
     logLevel: "silent",
   });
   await server.listen();

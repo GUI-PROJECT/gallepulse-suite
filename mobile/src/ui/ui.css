@@ -90,7 +90,7 @@
     text-align: left;
     transition: transform var(--quick) var(--ease);
   }
-  .photo-card:active { transform: scale(0.985); }
+  button.photo-card:active { transform: scale(0.985); }
   .photo-card-top { position: relative; display: block; }
   .photo-card-words { display: grid; gap: 4px; padding: 12px 8px 8px; }
   .photo-card-words > strong { font: 700 1.125rem/1.3 var(--font-head); letter-spacing: -0.025em; }

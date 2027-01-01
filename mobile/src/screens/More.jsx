@@ -1,4 +1,4 @@
-import { Camera, Moon, Palette, Siren, Sun, SunMoon } from "lucide-react";
+import { Camera, Moon, Palette, Server, Siren, Sun, SunMoon } from "lucide-react";
 import photos from "../../../src/photos.json";
 import { LineRow } from "../ui";
 import { chooseTheme, useTheme } from "../theme";
@@ -25,8 +25,11 @@ export function More() {
       <div>
         <LineRow icon={Siren} title="Emergency calls" note="119 Police, 1990 Ambulance" onClick={() => open("/sos")} />
         <LineRow icon={Camera} title="Photo credits" note="Who took the photos" onClick={() => open("/credits")} />
-        {import.meta.env.DEV && (
-          <LineRow icon={Palette} title="Design kit" note="Development only" onClick={() => open("/dev/kit")} />
+        {__DEBUG__ && (
+          <>
+            <LineRow icon={Palette} title="Design kit" note="Development only" onClick={() => open("/dev/kit")} />
+            <LineRow icon={Server} title="Server" note="Development only" onClick={() => open("/dev/server")} />
+          </>
         )}
       </div>
     </>

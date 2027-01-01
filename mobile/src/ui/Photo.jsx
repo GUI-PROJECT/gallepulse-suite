@@ -1,19 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { ImageOff } from "lucide-react";
+import { photoURL } from "../data/photos";
+import { useData } from "../data/store";
 import tones from "./tones.json";
 
 // `id` is a listing photo number. Its own soft colour holds the space until the
-// picture is decoded, so nothing jumps or flashes.
-export default function Photo({ id, src, alt = "", ratio = "4 / 3", eager = false, focus, className = "" }) {
-  const address = src ?? `/images/${id}.jpg`;
+// picture is decoded, so nothing jumps or flashes. `quiet` is for decoration: when
+// it cannot load, the soft colour stays without a message.
+export default function Photo({ id, src, alt = "", ratio = "4 / 3", eager = false, focus, quiet = false, className = "" }) {
+  const address = src ?? photoURL(id);
   return (
-    <Frame key={address} {...{ id, address, alt, ratio, eager, focus, className }} />
+    <Frame key={address} {...{ id, address, alt, ratio, eager, focus, quiet, className }} />
   );
 }
-function Frame({ id, address, alt, ratio, eager, focus, className }) {
+function Frame({ id, address, alt, ratio, eager, focus, quiet, className }) {
   const box = useRef(null);
   const [near, setNear] = useState(eager);
   const [state, setState] = useState("waiting");
+  const offline = useData((s) => !!s.problem);
+  useEffect(() => {
+    // Try a missing photo again once the server answers again.
+    if (!offline) setState((s) => (s === "failed" ? "waiting" : s));
+  }, [offline]);
   useEffect(() => {
     if (near) return;
     const watch = new IntersectionObserver(
@@ -30,7 +38,7 @@ function Frame({ id, address, alt, ratio, eager, focus, className }) {
       data-state={state}
       style={{ aspectRatio: ratio, "--tone": tones[id] }}
     >
-      {near && state !== "failed" && (
+      {near && address && state !== "failed" && (
         <img
           src={address}
           alt={alt}
@@ -43,7 +51,7 @@ function Frame({ id, address, alt, ratio, eager, focus, className }) {
           onError={() => setState("failed")}
         />
       )}
-      {state === "failed" && (
+      {(state === "failed" || !address) && !quiet && (
         <span className="photo-missing">
           <ImageOff size={18} aria-hidden="true" />
           Photo not available

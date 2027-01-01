@@ -5,7 +5,7 @@ import { Capacitor } from "@capacitor/core";
 export const tabs = { explore: "/", map: "/map", events: "/events", trip: "/trip", more: "/more" };
 const order = Object.keys(tabs);
 // Pages that open on top of a tab, and the tab a direct link puts them on.
-const pages = { "/sos": "explore", "/credits": "more", "/dev/kit": "more" };
+const pages = { "/sos": "explore", "/credits": "more", "/dev/kit": "more", "/dev/server": "more" };
 
 const roots = () => Object.fromEntries(order.map((tab) => [tab, [tabs[tab]]]));
 function start() {

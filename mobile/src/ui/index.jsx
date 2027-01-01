@@ -23,8 +23,9 @@ export function Button({ kind = "main", icon: Icon, busy, href, className = "", 
 }
 
 export function PhotoCard({ photo, alt, type, title, facts = [], note, onClick }) {
+  const Tag = onClick ? "button" : "article";
   return (
-    <button type="button" className="photo-card" onClick={onClick}>
+    <Tag className="photo-card" {...(onClick && { type: "button", onClick })}>
       <span className="photo-card-top">
         <Photo id={photo} alt={alt} ratio="16 / 10" />
         {type && <span className="plate">{type}</span>}
@@ -32,9 +33,9 @@ export function PhotoCard({ photo, alt, type, title, facts = [], note, onClick }
       <span className="photo-card-words">
         <strong>{title}</strong>
         <span className="facts">{facts.map((fact) => <span key={fact}>{fact}</span>)}</span>
-        {note}
+        {note && <span className="small muted">{note}</span>}
       </span>
-    </button>
+    </Tag>
   );
 }
 
@@ -133,7 +134,7 @@ export function Skeleton({ shape = "words", count = 1, label = "Loading" }) {
 export function EmptyState({ photo, alt, title, children, action }) {
   return (
     <section className="empty-state">
-      {photo && <Photo id={photo} alt={alt} ratio="4 / 3" eager />}
+      {photo && <Photo id={photo} alt={alt} ratio="4 / 3" eager quiet />}
       <h2>{title}</h2>
       <p className="muted">{children}</p>
       {action && <div className="empty-action">{action}</div>}

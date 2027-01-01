@@ -6,6 +6,18 @@ import { fileURLToPath } from "node:url";
 import { themeFor, themeKey } from "./src/theme/rule.js";
 
 const tokens = readFileSync(new URL("./src/theme/tokens.css", import.meta.url), "utf8");
+
+// Release builds may only talk to an HTTPS server.
+const releaseServer = {
+  name: "release-server",
+  apply: "build",
+  configResolved({ mode, env, logger }) {
+    if (mode === "debug") return;
+    const address = env.VITE_API_BASE_URL;
+    if (!address) logger.warn("VITE_API_BASE_URL is not set. This build has no server to talk to.");
+    else if (!address.startsWith("https://")) throw Error("A release build needs an https:// VITE_API_BASE_URL.");
+  },
+};
 const [day, night] = [...tokens.matchAll(/--bg: (#\w+);/g)].map((m) => m[1]);
 
 // Sets the theme before the first paint, from the same rule the app uses.
@@ -51,10 +63,14 @@ const sameOrigin = (proxy) => {
   };
   proxy.on("proxyReq", fix);
   proxy.on("proxyReqWs", fix);
+  // When the backend stops, end the phone's live line too, so it notices.
+  proxy.on("proxyRes", (answer, _request, response) => answer.on("close", () => response.destroy()));
 };
 
-export default defineConfig({
-  plugins: [firstPaint, webPhotos, react(), tailwindcss()],
+export default defineConfig(({ command, mode }) => ({
+  // True in development and in the debug APK (`vite build --mode debug`).
+  define: { __DEBUG__: JSON.stringify(command === "serve" || mode === "debug") },
+  plugins: [releaseServer, firstPaint, webPhotos, react(), tailwindcss()],
   resolve: { dedupe: ["react", "react-dom", "zustand"] },
   server: {
     port: 5190,
@@ -64,4 +80,4 @@ export default defineConfig({
   },
   preview: { port: 5191, strictPort: true },
   build: { target: "chrome111", assetsInlineLimit: 0 },
-});
+}));
