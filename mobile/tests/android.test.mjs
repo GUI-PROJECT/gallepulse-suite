@@ -46,11 +46,11 @@ test("a release build refuses a plain HTTP server", () => {
   assert.notEqual(run.status, 0);
   assert.match(run.stderr + run.stdout, /https/);
 });
-test("backup is off, one permission, and the token is never logged", () => {
+test("backup is off, only internet and location are asked for, and the token is never logged", () => {
   const manifest = read(main + "AndroidManifest.xml");
   assert.match(manifest, /allowBackup="false"/);
   assert.match(manifest, /dataExtractionRules=/);
-  assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]), ["android.permission.INTERNET"]);
+  assert.deepEqual([...manifest.matchAll(/uses-permission android:name="([^"]+)"/g)].map((m) => m[1]), ["INTERNET", "ACCESS_COARSE_LOCATION", "ACCESS_FINE_LOCATION"].map((n) => "android.permission." + n));
   assert.equal(JSON.parse(read("capacitor.config.json")).loggingBehavior, "none");
 });
 test("splash and window colours match the page", () => {
@@ -66,7 +66,7 @@ test("git ignores keys, local settings and build output", () => {
   const ignored = execFileSync("git", ["check-ignore", ...paths], { cwd: folder, encoding: "utf8" }).trim().split(/\r?\n/);
   assert.deepEqual(ignored, paths);
 });
-test("the release build has no 3D, video, sample data, photos or developer pages", () => {
+test("the release build has no 3D, video, sample data or developer pages, and stays small", () => {
   const list = files(builds.release);
   assert.deepEqual(list.filter((f) => /\.(mp4|glb|gltf|jpe?g|png|map)$/.test(f)), []);
   const text = list.filter((f) => /\.(js|html|css)$/.test(f)).map((f) => readFileSync(f, "utf8")).join("\n");
@@ -77,7 +77,9 @@ test("the release build has no 3D, video, sample data, photos or developer pages
   const credits = readFileSync(new URL("../src/photos.json", root), "utf8");
   for (const word of [...names.filter((n) => !credits.includes(n)), "WebGLRenderer", "Nila Silva", "Examples only", "New address", "127.0.0.1:5180"])
     assert.ok(!text.includes(word), "found " + word);
-  assert.ok(list.reduce((n, f) => n + statSync(f).size, 0) < 1e6);
+  const size = (wanted) => list.filter((f) => f.endsWith(".webp") === wanted).reduce((n, f) => n + statSync(f).size, 0);
+  assert.ok(size(false) < 1e6);
+  assert.ok(size(true) < 6e6);
 });
 test("the app's https://localhost page may call the local server on 127.0.0.1", async () => {
   const fake = await fakeServer();

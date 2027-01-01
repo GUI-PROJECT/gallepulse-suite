@@ -34,7 +34,7 @@ const ratio = (a, b) => {
 const pages = ["bg", "surface", "mist"];
 const text = [
   ...pages.flatMap((p) => ["ink", "muted", "accent", "danger"].map((t) => [t, p])),
-  ...["primary", "sos", "lower", "care", "stop"].map((p) => ["on-" + p, p]),
+  ...["primary", "sos", "lower", "care", "stop", "panel"].map((p) => ["on-" + p, p]),
   ...["scrim", "plate"].flatMap((p) => [["on-photo", p], ["gold", p]]),
 ];
 const shapes = pages.flatMap((p) => ["edge", "accent", "primary", "sos-edge"].map((t) => [t, p]));

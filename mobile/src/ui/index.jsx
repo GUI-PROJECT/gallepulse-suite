@@ -5,6 +5,7 @@ import {
 import Photo from "./Photo";
 export { default as Photo } from "./Photo";
 export { default as Sheet } from "./Sheet";
+export { kinds } from "./kinds";
 
 /* kind: main, quiet or sos */
 export function Button({ kind = "main", icon: Icon, busy, href, className = "", children, ...rest }) {
@@ -22,16 +23,18 @@ export function Button({ kind = "main", icon: Icon, busy, href, className = "", 
   );
 }
 
-export function PhotoCard({ photo, alt, type, title, facts = [], note, onClick }) {
+/* `side` puts a small photo beside the words. `status` is an icon and words. */
+export function PhotoCard({ photo, alt, kind, type, title, facts = [], status, note, side, onClick }) {
   const Tag = onClick ? "button" : "article";
   return (
-    <Tag className="photo-card" {...(onClick && { type: "button", onClick })}>
+    <Tag className={"photo-card" + (side ? " side" : "")} {...(onClick && { type: "button", onClick })}>
       <span className="photo-card-top">
-        <Photo id={photo} alt={alt} ratio="16 / 10" />
+        <Photo id={photo} alt={alt} kind={kind} ratio={side ? "1" : "3 / 2"} />
         {type && <span className="plate">{type}</span>}
       </span>
       <span className="photo-card-words">
         <strong>{title}</strong>
+        {status}
         <span className="facts">{facts.map((fact) => <span key={fact}>{fact}</span>)}</span>
         {note && <span className="small muted">{note}</span>}
       </span>

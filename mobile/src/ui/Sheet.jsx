@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { sheetOpened } from "../shell/nav";
 
+/* `children` may be a function: it gets `leave`, which closes the sheet with its movement. */
 export default function Sheet({ title, close, children }) {
   const dialog = useRef(null);
   const name = useId();
@@ -40,7 +41,7 @@ export default function Sheet({ title, close, children }) {
             <X size={22} />
           </button>
         </div>
-        {children}
+        {typeof children === "function" ? children(() => setLeaving(true)) : children}
       </div>
     </dialog>
   );

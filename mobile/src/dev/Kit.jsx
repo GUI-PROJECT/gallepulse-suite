@@ -77,7 +77,7 @@ export default function Kit() {
       <Part name="Photo states">
         <div className="grid grid-cols-2 gap-3">
           <Photo id={49} alt="Unawatuna beach" />
-          <Photo id={49} src="/missing.jpg" alt="" />
+          <Photo alt="" kind="hotels" />
         </div>
       </Part>
       <Part name="Empty state">

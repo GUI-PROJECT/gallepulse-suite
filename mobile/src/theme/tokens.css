@@ -25,6 +25,8 @@
   --plate: #0d2a2fe6;
   --on-photo: #fff8e7;
   --gold: #ffdda4;
+  --panel: #1b575c;
+  --on-panel: #ffdda4;
   --backdrop: #001c2590;
   --card-shadow: 0 1px 2px #0d3a4012, 0 5px 0 -1px #e4ded3, 0 12px 26px #0d3a4012;
   --lift-shadow: 0 -12px 40px #001a2630;
@@ -55,6 +57,8 @@
   --plate: #0b1c21e6;
   --on-photo: #fff8e7;
   --gold: #ffdda4;
+  --panel: #1d464b;
+  --on-panel: #ffdda4;
   --backdrop: #00080bb3;
   --card-shadow: 0 1px 2px #00000033, 0 5px 0 -1px #21383b, 0 12px 26px #00000033;
   --lift-shadow: 0 -12px 40px #00000066;

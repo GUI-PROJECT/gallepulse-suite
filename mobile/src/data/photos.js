@@ -1,7 +1,15 @@
 import { isUpload } from "../../../src/photoRefs";
+import { notGalle } from "./gallery";
 import { serverBase } from "./server";
 export { photoLabel } from "../../../src/photoRefs";
 
-/* The full address of any listing image: a Web photo number or an Admin upload. */
+// The Web's Galle photos, made smaller by scripts/photos.mjs. They are in the app,
+// so they also show without internet.
+const files = import.meta.glob("../photos/*.webp", { eager: true, query: "?url", import: "default" });
+const inside = (id) => files[`../photos/${id}.webp`];
+
+/* The address of a photo in the app, an Admin upload or a newer Web photo. */
 export const photoURL = (id) =>
-  isUpload(id) ? `${serverBase()}/api/photos/${id}` : Number.isInteger(id) ? `${serverBase()}/images/${id}.jpg` : null;
+  isUpload(id)
+    ? `${serverBase()}/api/photos/${id}`
+    : inside(id) ?? (Number.isInteger(id) && !notGalle.has(id) ? `${serverBase()}/images/${id}.jpg` : null);

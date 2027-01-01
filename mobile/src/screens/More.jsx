@@ -3,6 +3,7 @@ import photos from "../../../src/photos.json";
 import { LineRow } from "../ui";
 import { chooseTheme, useTheme } from "../theme";
 import { open } from "../shell/nav";
+import { notGalle } from "../data/gallery";
 
 const choices = [["auto", "Auto", SunMoon], ["day", "Day", Sun], ["night", "Night", Moon]];
 export function More() {
@@ -40,7 +41,7 @@ export function Credits() {
     <>
       <h1>Photo <em>credits</em></h1>
       <div>
-        {Object.entries(photos).map(([id, p]) => (
+        {Object.entries(photos).filter(([id]) => !notGalle.has(+id)).map(([id, p]) => (
           <LineRow key={id} title={p.label} note={`${p.author} · ${p.lic}`} href={p.src} />
         ))}
       </div>
