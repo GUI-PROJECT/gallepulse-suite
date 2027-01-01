@@ -19,7 +19,7 @@ import {
   hosted,
   connectedMode,
 } from "./data";
-import { now, stamp, spots } from "./office";
+import { now, stamp, zoneName } from "./office";
 import { readInbox } from "./enquiries";
 import { sosPin } from "./geo";
 import AreaMap from "./AreaMap";
@@ -271,7 +271,7 @@ export function OpsMap({ open, admin, active, go }) {
       ? active.map((a) => ({
           ...sosPin(a),
           name:
-            "SOS · " + spots[a.spot] + (sosPin(a).gps ? " · GPS " + a.id : ""),
+            "SOS · " + zoneName(a) + (sosPin(a).gps ? " · GPS " + a.id : ""),
           id: a.id,
           precision: a.status,
           layer: "Alerts",

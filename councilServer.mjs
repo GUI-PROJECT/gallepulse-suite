@@ -6,6 +6,8 @@ import {
   applyAction,
   isVisitorAction,
   visitorState,
+  visitorBody,
+  visitorRequest,
   myRecords,
   ownEnquiry,
   problem,
@@ -16,7 +18,6 @@ import {
   preflightHeaders,
   appMayUse,
   aliasTaken,
-  visitorOwner,
   deviceTokens,
 } from "./apiAccess.mjs";
 const cookieDevice = (req) =>
@@ -60,6 +61,18 @@ export function councilServer() {
       }
       const announce = (data) => push(project(data, { stream: true }));
       const catalogue = () => JSON.parse(read.get().content);
+      // No await may happen inside. An exception leaves nothing behind.
+      function atomic(change) {
+        db.exec("BEGIN IMMEDIATE");
+        try {
+          const result = change();
+          db.exec("COMMIT");
+          return result;
+        } catch (e) {
+          db.exec("ROLLBACK");
+          throw e;
+        }
+      }
       server.middlewares.use(async (req, res, next) => {
         if (req.headers.host !== "127.0.0.1:" + req.socket.localPort) {
           res.writeHead(403);
@@ -158,6 +171,42 @@ export function councilServer() {
           return device
             ? send(200, myRecords(catalogue(), sql, device))
             : reply(problem("unauthorized", "Register this device first."));
+        if (isVisitorAction(route)) {
+          if (req.method !== "POST")
+            return reply(problem("invalid", "Send a POST request."));
+          try {
+            const chunks = [];
+            let n = 0;
+            for await (const chunk of req) {
+              n += chunk.length;
+              if (n <= 800000) chunks.push(chunk);
+            }
+            const text = n <= 800000 ? Buffer.concat(chunks).toString() : "";
+            const result = atomic(() =>
+              visitorRequest({
+                sql,
+                route,
+                device: session,
+                source: device ? "Mobile" : "Web",
+                body: visitorBody(route, text),
+                old: catalogue(),
+                save(data) {
+                  const content = JSON.stringify(data);
+                  if (Buffer.byteLength(content) > 2850000) return false;
+                  write.run(content);
+                  return true;
+                },
+              }),
+            );
+            if (result.saved) announce(result.saved);
+            return reply(result);
+          } catch {
+            return send(500, {
+              error: "server_error",
+              message: "Could not save. Try again.",
+            });
+          }
+        }
         if (
           req.method !== "POST" ||
           req.headers["content-type"] !== "application/json"
@@ -173,7 +222,7 @@ export function councilServer() {
               return send(413, { error: "Demo data exceeds 3 MB." });
             chunks.push(chunk);
           }
-          let body = JSON.parse(Buffer.concat(chunks).toString());
+          const body = JSON.parse(Buffer.concat(chunks).toString());
           if (route === "seen") {
             if (/^\d+\/\d+$/.test(body.viewed)) push({ viewed: body.viewed });
             return send(200, { ok: true });
@@ -202,21 +251,6 @@ export function councilServer() {
                 403,
                 "Choose another visitor name. This one belongs to another device.",
               );
-          }
-          if (isVisitorAction(route)) {
-            const visitor = visitorOwner(
-              sql,
-              route,
-              session,
-              body,
-              req.headers["x-gp-alias"],
-            );
-            if (visitor.error) return abort(visitor.code, visitor.error);
-            body = {
-              ...body,
-              owner: visitor.owner,
-              source: device ? "Mobile" : "Web",
-            };
           }
           const result = applyAction(
             old,
@@ -251,7 +285,6 @@ export function councilServer() {
           db.exec("COMMIT");
           inTransaction = false;
           announce(data);
-          if (result.created) return send(201, result.created);
           return send(200, { ok: true });
         } catch (e) {
           if (inTransaction) db.exec("ROLLBACK");

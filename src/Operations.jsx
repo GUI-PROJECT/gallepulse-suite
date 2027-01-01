@@ -21,6 +21,7 @@ import {
   setClock,
   at,
   spots,
+  zoneName,
   visitors,
 } from "./office";
 import { sosPin } from "./geo";
@@ -382,10 +383,11 @@ export function Rescue({ save, officer }) {
           <section className="box columns" key={a.id}>
             <div>
               <h3>
-                {a.id} · {spots[a.spot]}
+                {a.id} · {zoneName(a)}
               </h3>
               <p>
-                {a.source} · {a.status} ·{" "}
+                {a.source} ·{" "}
+                {a.status === "cancelled" ? "Cancelled by visitor" : a.status} ·{" "}
                 {Math.floor(((a.ended || Date.now()) - a.started) / 1000)}{" "}
                 seconds
               </p>
@@ -398,10 +400,21 @@ export function Rescue({ save, officer }) {
                   <b>Visitor note</b> · {visitorNote(a)}
                 </p>
               )}
-              {a.coords && !sosPin(a).gps && (
+              {!sosPin(a).gps && (
                 <p>
-                  <b>GPS</b> · {a.coords.join(", ")} · Outside this map. The pin
-                  shows the zone.
+                  {a.coords ? (
+                    <>
+                      <b>GPS</b> · {a.coords.join(", ")} · Outside this map.
+                    </>
+                  ) : (
+                    <b>No location</b>
+                  )}
+                  {sosPin(a).coords && " The pin shows the zone."}
+                </p>
+              )}
+              {a.coords && a.accuracy !== undefined && (
+                <p>
+                  <b>GPS accuracy</b> · ±{a.accuracy} m
                 </p>
               )}
               {next && (
@@ -456,16 +469,18 @@ export function Rescue({ save, officer }) {
                 </form>
               )}
             </div>
-            <AreaMap
-              items={[
-                {
-                  ...sosPin(a),
-                  name: spots[a.spot] + (sosPin(a).gps ? " · GPS" : ""),
-                  id: a.id,
-                  precision: sosPin(a).gps ? "Visitor GPS" : "Sample SOS",
-                },
-              ]}
-            />
+            {sosPin(a).coords && (
+              <AreaMap
+                items={[
+                  {
+                    ...sosPin(a),
+                    name: zoneName(a) + (sosPin(a).gps ? " · GPS" : ""),
+                    id: a.id,
+                    precision: sosPin(a).gps ? "Visitor GPS" : "Sample SOS",
+                  },
+                ]}
+              />
+            )}
           </section>
         );
       })}

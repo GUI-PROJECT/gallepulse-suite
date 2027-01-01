@@ -6,6 +6,8 @@ import {
   applyAction,
   isVisitorAction,
   visitorState,
+  visitorBody,
+  visitorRequest,
   myRecords,
   ownEnquiry,
   problem,
@@ -16,7 +18,6 @@ import {
   preflightHeaders,
   appMayUse,
   aliasTaken,
-  visitorOwner,
   deviceTokens,
 } from "./apiAccess.mjs";
 
@@ -187,6 +188,39 @@ export class CouncilDemo extends DurableObject {
         } catch {}
       }
     };
+    if (isVisitorAction(route)) {
+      if (request.method !== "POST")
+        return reply(problem("invalid", "Send a POST request."));
+      const text =
+        Number(request.headers.get("content-length")) > 800000
+          ? ""
+          : await request.text();
+      try {
+        const result = this.ctx.storage.transactionSync(() =>
+          visitorRequest({
+            sql,
+            route,
+            device,
+            source: bearer ? "Mobile" : "Web",
+            body: visitorBody(route, text),
+            old: read(),
+            save(data) {
+              const content = JSON.stringify(data);
+              if (!fits(content)) return false;
+              store(content);
+              return true;
+            },
+          }),
+        );
+        if (result.saved) announce(result.saved);
+        return reply(result);
+      } catch {
+        return json(
+          { error: "server_error", message: "Could not save. Try again." },
+          500,
+        );
+      }
+    }
     if (
       request.method !== "POST" ||
       request.headers.get("content-type") !== "application/json"
@@ -201,7 +235,7 @@ export class CouncilDemo extends DurableObject {
       const text = await request.text();
       if (text.length > 800000)
         return json({ error: "Demo request too large." }, 413);
-      let body = JSON.parse(text);
+      const body = JSON.parse(text);
       const old = read();
       if (route === "alias" || route === "enquiry") {
         if (
@@ -240,21 +274,6 @@ export class CouncilDemo extends DurableObject {
         )
           return json({ error: "Demo capacity reached." }, 429);
       }
-      if (isVisitorAction(route)) {
-        const visitor = visitorOwner(
-          sql,
-          route,
-          device,
-          body,
-          request.headers.get("x-gp-alias"),
-        );
-        if (visitor.error) return json({ error: visitor.error }, visitor.code);
-        body = {
-          ...body,
-          owner: visitor.owner,
-          source: bearer ? "Mobile" : "Web",
-        };
-      }
       if (route === "commit" && body.reset)
         return json({ error: "Reset is available in offline mode only." }, 403);
       const result = applyAction(
@@ -278,7 +297,6 @@ export class CouncilDemo extends DurableObject {
         if (route === "enquiry") ownEnquiry(sql, body.actionId, device);
         announce(result.data);
       }
-      if (result.created) return json(result.created, 201);
       return json({ ok: true });
     } catch {
       return json({ error: "Check the submitted demo record." }, 400);

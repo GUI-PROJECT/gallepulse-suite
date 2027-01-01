@@ -1,6 +1,7 @@
 import { seedLocation } from "./geo.js";
 export const visitors = ["Nila Silva", "Alex Rose", "Maya Perera"];
 export const spots = ["Fort Ramparts", "Unawatuna", "Jungle Beach"];
+export const zoneName = (alert) => spots[alert.spot] || "Zone not given";
 export const date = "2026-12-29";
 export const at = (day, time) => Date.parse(day + "T" + time + ":00+05:30");
 export const stamp = (t) =>

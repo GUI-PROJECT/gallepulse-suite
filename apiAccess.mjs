@@ -57,27 +57,6 @@ export const visitorNames = (sql, device) =>
     device,
   ).map((row) => row.alias);
 
-// The visitor name behind a booking, SOS or review. Only a booking requires one.
-export function visitorOwner(sql, route, device, body, active) {
-  if (!device)
-    return { code: 401, error: "Register this device or reload the website." };
-  const names = sql(
-    "SELECT alias FROM visitors WHERE device=? ORDER BY rowid DESC",
-    device,
-  ).map((row) => row.alias);
-  const requested = body?.owner || active;
-  if (names.includes(requested)) return { owner: requested };
-  const required = route === "bookings";
-  if (requested && route !== "sos" && (required || body?.owner))
-    return {
-      code: 403,
-      error: "This visitor name belongs to another device. Sign in again.",
-    };
-  if (required && !names.length)
-    return { code: 403, error: "Choose a visitor name before booking." };
-  return { owner: names[0] || "" };
-}
-
 async function deviceId(token) {
   const hash = await crypto.subtle.digest(
     "SHA-256",

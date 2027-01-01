@@ -1,8 +1,9 @@
 import { defaults, categories } from "./src/seeds.js";
 import {
+  at,
   derive,
-  issued,
   issueTicket,
+  now,
   placesLeft,
   spots,
 } from "./src/office.js";
@@ -262,109 +263,301 @@ export const problem = (code, message, more) => ({
   status: problems[code],
   body: { error: code, message, ...more },
 });
-const refuse = (code, error) => ({ code, error });
+const minute = 60000;
+const keepRequests = 48 * 60 * minute;
+// Requests per device and minute. Each action has its own allowance.
+const allowance = { bookings: 20, reviews: 20, sos: 60, cancel: 60 };
+
 // Drop control characters and text-direction overrides. Keep the joiners Sinhala needs.
 const clean = (text) =>
-  text
-    .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/g, " ")
-    .trim();
+  typeof text === "string"
+    ? text
+        .replace(
+          /[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/g,
+          " ",
+        )
+        .trim()
+    : "";
+const isText = (value, max) =>
+  typeof value === "string" && !!value && value.length <= max;
+const openAlert = (a) => !["resolved", "cancelled"].includes(a.status);
 
-// Each action changes data and returns the created record. The server resolves body.owner first.
+// Keep what is usable. Missing or impossible details never stop an alert.
+function sosDetails({ lat, lng, accuracy, spot, note }) {
+  const located =
+    [lat, lng].every(Number.isFinite) &&
+    Math.abs(lat) <= 90 &&
+    Math.abs(lng) <= 180 &&
+    // A failed GPS reading reports exactly 0, 0.
+    (lat !== 0 || lng !== 0);
+  const words = Array.from(clean(note)).slice(0, 300).join("");
+  return {
+    ...(located ? { coords: [lat, lng] } : {}),
+    ...(located && Number.isFinite(accuracy) && accuracy >= 0
+      ? { accuracy: Math.round(accuracy) }
+      : {}),
+    ...(Number.isInteger(spot) && spots[spot] ? { spot } : {}),
+    ...(words ? { visitorNote: words } : {}),
+  };
+}
+
+// `read` checks the fields and returns the known ones. `run` changes data and returns
+// { status, body, kind, id }, or { unchanged: true } when nothing needs saving.
 const visitorActions = {
-  bookings(data, { eventId, slot, quantity = 1, owner }) {
-    derive(data);
-    const event = data.listings.find(
-      (p) => p.id === eventId && p.type === "events",
-    );
-    if (["suspended", "cancelled", "completed"].includes(event?.status))
-      return refuse(409, "This event is " + event.status + ".");
-    if (event?.status !== "published") return refuse(404, "Event unavailable.");
-    if (event.spectator)
-      return refuse(422, "This event is for spectators. No ticket is needed.");
-    if (!event.slots.includes(slot))
-      return refuse(422, "Choose an available time slot.");
-    if (!Number.isInteger(quantity) || quantity < 1)
-      return refuse(422, "Choose at least one seat.");
-    const left = event.capacity - issued(data, eventId, slot);
-    if (quantity > left)
-      return refuse(
-        409,
-        left > 0 ? "Seats left: " + left + "." : "This time slot is full.",
+  bookings: {
+    read({ eventId, date, slot, quantity, name }) {
+      name = clean(name);
+      if (![eventId, date, slot].every((v) => isText(v, 200)))
+        return problem("invalid", "Choose an event, date and time slot.");
+      if (!Number.isSafeInteger(quantity) || quantity < 1)
+        return problem("invalid", "Choose at least one place.");
+      if (!isText(name, 60))
+        return problem("invalid", "Enter a name of up to 60 characters.");
+      return { eventId, date, slot, quantity, name };
+    },
+    run({ data }, { eventId, date, slot, quantity, name }) {
+      const event = data.listings.find(
+        (p) => p.id === eventId && p.type === "events",
       );
-    try {
-      return { created: issueTicket(data, eventId, slot, owner, quantity) };
-    } catch (e) {
-      return refuse(409, e.message);
-    }
-  },
-  sos(data, { spot, notes = "", coords, source }) {
-    if (!Number.isInteger(spot) || !spots[spot])
-      return refuse(422, "Choose a coastal zone.");
-    if (typeof notes !== "string") return refuse(422, "Check the SOS notes.");
-    if (
-      coords != null &&
-      !(
-        Array.isArray(coords) &&
-        coords.length === 2 &&
-        coords.every(Number.isFinite) &&
-        Math.abs(coords[0]) <= 90 &&
-        Math.abs(coords[1]) <= 180
+      if (
+        !["published", "suspended", "completed"].includes(event?.status) ||
+        event.spectator ||
+        !Array.isArray(event.slots)
       )
-    )
-      return refuse(422, "Send coordinates as [latitude, longitude].");
-    if (
-      data.alerts.filter((a) => !["resolved", "cancelled"].includes(a.status))
-        .length >= 100
-    )
-      return refuse(429, "Demo capacity reached.");
-    // A long note is shortened. It never blocks an alert.
-    const note = Array.from(clean(notes)).slice(0, 300).join("");
-    const created = {
-      id: "S-" + (100 + data.alerts.length),
-      spot,
-      source,
-      status: "sent",
-      started: Date.now(),
-      ...(note ? { visitorNote: note } : {}),
-      ...(coords ? { coords } : {}),
-    };
-    data.alerts.unshift(created);
-    return { created };
+        return problem(
+          "not_bookable",
+          event?.status === "cancelled"
+            ? "This event is cancelled."
+            : "This event does not take bookings.",
+        );
+      if (event.date !== date || !event.slots.includes(slot))
+        return problem("invalid", "Choose a date and time slot of this event.");
+      // Event times and the council clock both use Asia/Colombo.
+      if (now(data) >= at(date, slot))
+        return problem("slot_started", "This time slot has already started.");
+      if (event.status === "completed")
+        return problem("not_bookable", "This event has finished.");
+      // An expired Red stays Red until an officer updates the reading.
+      if ((event.sea ?? "") !== "" && data.sea[+event.sea]?.level === "Red")
+        return problem("sea_warning", "A red coastal warning is in force.");
+      if (event.status === "suspended")
+        return problem("suspended", "This event is suspended.");
+      const left = placesLeft(data, event, slot);
+      if (quantity > left)
+        return problem(
+          "sold_out",
+          left ? "Places left: " + left + "." : "This time slot is full.",
+          { placesLeft: left },
+        );
+      const ticket = issueTicket(data, eventId, slot, name, quantity);
+      const each =
+        event.price === "Free" ? 0 : Number(event.price.replaceAll(",", ""));
+      ticket.price = event.price;
+      if (Number.isFinite(each)) ticket.total = each * quantity;
+      return {
+        status: 201,
+        body: ticketView(ticket),
+        kind: "tickets",
+        id: ticket.id,
+      };
+    },
   },
-  reviews(data, { place, stars, comment, owner }) {
-    derive(data);
-    if (!data.listings.some((p) => p.id === place && p.status === "published"))
-      return refuse(404, "Place unavailable.");
-    if (!Number.isInteger(stars) || stars < 1 || stars > 5)
-      return refuse(422, "Choose 1 to 5 stars.");
-    const text = typeof comment === "string" ? clean(comment) : "";
-    if (!text || text.length > 500)
-      return refuse(422, "Write a comment of up to 500 characters.");
-    if (data.reviews.filter((r) => r.status === "pending").length >= 150)
-      return refuse(429, "Demo capacity reached.");
-    const created = {
-      id: "R-" + crypto.randomUUID(),
-      place,
-      stars,
-      comment: text,
-      status: "pending",
-      ...(owner ? { author: owner } : {}),
-    };
-    data.reviews.unshift(created);
-    return { created };
+  sos: {
+    read: sosDetails,
+    run({ data, mine, source }, details) {
+      const active = mine.list(data, "alerts").find(openAlert);
+      if (active) {
+        const { coords, accuracy, visitorNote } = details;
+        if (coords) {
+          active.coords = coords;
+          delete active.accuracy;
+          if (accuracy !== undefined) active.accuracy = accuracy;
+        }
+        // The first words stay. Later ones are kept only if there were none.
+        const note = visitorNote && !active.visitorNote;
+        if (note) active.visitorNote = visitorNote;
+        return {
+          status: 200,
+          body: alertView(active),
+          unchanged: !coords && !note,
+        };
+      }
+      if (data.alerts.filter(openAlert).length >= 100)
+        return problem("demo_full", "Demo capacity reached.");
+      const alert = {
+        id: "S-" + (100 + data.alerts.length),
+        source,
+        status: "sent",
+        started: Date.now(),
+        ...details,
+      };
+      data.alerts.unshift(alert);
+      return {
+        status: 201,
+        body: alertView(alert),
+        kind: "alerts",
+        id: alert.id,
+      };
+    },
+  },
+  cancel: {
+    read: () => ({}),
+    run({ data, mine, id }) {
+      const alert = mine.list(data, "alerts").find((a) => a.id === id);
+      if (!alert) return problem("not_found", "Alert not found.");
+      if (alert.status === "cancelled")
+        return { status: 200, body: alertView(alert), unchanged: true };
+      if (!["sent", "acknowledged"].includes(alert.status))
+        return problem("too_late", "A team has already been sent.");
+      alert.status = "cancelled";
+      alert.ended = Date.now();
+      return { status: 200, body: alertView(alert) };
+    },
+  },
+  reviews: {
+    read({ placeId, stars, comment }) {
+      comment = clean(comment);
+      if (!isText(placeId, 200)) return problem("invalid", "Choose a place.");
+      if (!Number.isInteger(stars) || stars < 1 || stars > 5)
+        return problem("invalid", "Choose 1 to 5 stars.");
+      if (!isText(comment, 500))
+        return problem("invalid", "Write a comment of up to 500 characters.");
+      return { placeId, stars, comment };
+    },
+    run({ data, mine }, { placeId, stars, comment }) {
+      if (
+        !data.listings.some((p) => p.id === placeId && p.status === "published")
+      )
+        return problem("not_found", "Place unavailable.");
+      const change = { stars, comment, status: "pending" };
+      const earlier = mine
+        .list(data, "reviews")
+        .find((r) => r.place === placeId);
+      if (earlier) {
+        Object.assign(earlier, change);
+        return { status: 200, body: reviewView(earlier) };
+      }
+      if (data.reviews.filter((r) => r.status === "pending").length >= 150)
+        return problem("demo_full", "Demo capacity reached.");
+      const review = {
+        id: "R-" + crypto.randomUUID(),
+        place: placeId,
+        ...change,
+        ...(mine.names[0] ? { author: mine.names[0] } : {}),
+      };
+      data.reviews.unshift(review);
+      return {
+        status: 201,
+        body: reviewView(review),
+        kind: "reviews",
+        id: review.id,
+      };
+    },
   },
 };
-export const isVisitorAction = (route) => Object.hasOwn(visitorActions, route);
+const cancelRoute = /^sos\/([\w-]{1,40})\/cancel$/;
+export const isVisitorAction = (route) =>
+  ["bookings", "sos", "reviews"].includes(route) || cancelRoute.test(route);
+
+// The server parses the body first. Alerts and cancellations survive an unreadable one.
+export function visitorBody(route, text) {
+  let body = null;
+  try {
+    body = JSON.parse(text);
+  } catch {}
+  if (body && typeof body === "object" && !Array.isArray(body)) return body;
+  return route.startsWith("sos") ? {} : null;
+}
+
+// Run this inside one storage transaction. It never awaits, so the checks, the record and the
+// saved reply cannot be separated. `save` stores the catalogue, or returns false if it is full.
+export function visitorRequest({
+  sql,
+  route,
+  device,
+  source,
+  body,
+  old,
+  save,
+}) {
+  if (!device)
+    return problem(
+      "unauthorized",
+      "Register this device or reload the website.",
+    );
+  const id = cancelRoute.exec(route)?.[1];
+  const name = id ? "cancel" : route;
+  const action = visitorActions[name];
+  const time = Date.now();
+  const fields = body
+    ? action.read(body)
+    : problem("invalid", "Send a JSON object.");
+  // Cancelling is naturally repeatable. An alert without a usable id is still accepted.
+  const request =
+    !id && isText(body?.requestId, 80) ? body.requestId : undefined;
+  const content = JSON.stringify(fields);
+  if (request && !fields.body) {
+    const [saved] = sql(
+      "SELECT content,status,reply FROM requests WHERE device=? AND route=? AND id=?",
+      device,
+      name,
+      request,
+    );
+    if (saved)
+      return saved.content === content
+        ? { status: saved.status, body: JSON.parse(saved.reply) }
+        : problem(
+            "request_conflict",
+            "This requestId was used for a different request.",
+          );
+  }
+  sql("DELETE FROM limits WHERE start<=?", time - minute);
+  const [{ used }] = sql(
+    "INSERT INTO limits VALUES(?,?,?,1) ON CONFLICT(device,route) DO UPDATE SET used=used+1 RETURNING used",
+    device,
+    name,
+    time,
+  );
+  if (used > allowance[name])
+    return problem("rate_limited", "Too many requests. Wait a minute.");
+  if (fields.body) return fields;
+  if (!request && !id && name !== "sos")
+    return problem("invalid", "Send a requestId of up to 80 characters.");
+
+  const data = derive(structuredClone(old));
+  const result = action.run(
+    { data, mine: ownedBy(sql, device), source, id },
+    fields,
+  );
+  if (result.body.error) return result;
+  if (!result.unchanged) {
+    data.revision = old.revision + 1;
+    if (!save(data))
+      return problem("demo_full", "The demo is full. Ask the council office.");
+    if (result.kind) own(sql, result.kind, result.id, device);
+  }
+  if (request) {
+    sql("DELETE FROM requests WHERE created<=?", time - keepRequests);
+    sql(
+      "INSERT INTO requests VALUES(?,?,?,?,?,?,?)",
+      device,
+      name,
+      request,
+      content,
+      result.status,
+      JSON.stringify(result.body),
+      time,
+    );
+  }
+  return {
+    status: result.status,
+    body: result.body,
+    ...(result.unchanged ? {} : { saved: data }),
+  };
+}
+
 export function applyAction(old, route, body, view, stored) {
-  const abort = refuse;
-  if (isVisitorAction(route))
-    body = {
-      ...body,
-      actionId: body?.actionId ?? crypto.randomUUID(),
-      // A demo reset must not block an alert.
-      generation:
-        route === "sos" ? old.generation : (body?.generation ?? old.generation),
-    };
+  const abort = (code, error) => ({ code, error });
   if (old.generation !== body.generation)
     return abort(409, "Demo was reset. Reopen this screen.");
   const action = body.actionId;
@@ -373,13 +566,8 @@ export function applyAction(old, route, body, view, stored) {
   if (old.actions.includes(action)) {
     return { duplicate: true };
   }
-  let data, created;
-  if (isVisitorAction(route)) {
-    data = structuredClone(old);
-    const outcome = visitorActions[route](data, body);
-    if (outcome.error) return outcome;
-    created = outcome.created;
-  } else if (route === "enquiry" || route === "alias") {
+  let data;
+  if (route === "enquiry" || route === "alias") {
     data = structuredClone(old);
     const owner = body.owner || "";
     if (owner && !/^[a-z0-9_]{3,20}$/.test(owner))
@@ -456,5 +644,5 @@ export function applyAction(old, route, body, view, stored) {
   data.generation = old.generation + (reset ? 1 : 0);
   data.revision = reset ? 1 : old.revision + 1;
   data.actions = reset ? [action] : [...old.actions.slice(-499), action];
-  return { data, created };
+  return { data };
 }
