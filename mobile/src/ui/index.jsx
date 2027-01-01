@@ -1,0 +1,142 @@
+import {
+  Check, ChevronRight, CircleAlert, CircleCheck, Clock3, Info, LoaderCircle,
+  OctagonX, TriangleAlert, Waves, WifiOff,
+} from "lucide-react";
+import Photo from "./Photo";
+export { default as Photo } from "./Photo";
+export { default as Sheet } from "./Sheet";
+
+/* kind: main, quiet or sos */
+export function Button({ kind = "main", icon: Icon, busy, href, className = "", children, ...rest }) {
+  const Tag = href ? "a" : "button";
+  return (
+    <Tag
+      {...(href ? { href } : { type: "button", disabled: !!busy || rest.disabled })}
+      {...rest}
+      aria-busy={busy ? true : undefined}
+      className={`button ${kind} ${className}`}
+    >
+      {busy ? <LoaderCircle className="spin" size={20} aria-hidden="true" /> : Icon && <Icon size={20} aria-hidden="true" />}
+      <span>{busy || children}</span>
+    </Tag>
+  );
+}
+
+export function PhotoCard({ photo, alt, type, title, facts = [], note, onClick }) {
+  return (
+    <button type="button" className="photo-card" onClick={onClick}>
+      <span className="photo-card-top">
+        <Photo id={photo} alt={alt} ratio="16 / 10" />
+        {type && <span className="plate">{type}</span>}
+      </span>
+      <span className="photo-card-words">
+        <strong>{title}</strong>
+        <span className="facts">{facts.map((fact) => <span key={fact}>{fact}</span>)}</span>
+        {note}
+      </span>
+    </button>
+  );
+}
+
+export function PaperCard({ kicker, title, children, stub }) {
+  return (
+    <article className="paper-card">
+      <div className="paper-main">
+        {kicker && <p className="small muted">{kicker}</p>}
+        <h3>{title}</h3>
+        {children}
+      </div>
+      {stub && <div className="paper-stub">{stub}</div>}
+    </article>
+  );
+}
+
+export function LineRow({ icon: Icon, title, note, value, href, onClick, ...rest }) {
+  const Tag = href ? "a" : onClick ? "button" : "div";
+  return (
+    <Tag
+      className="line-row"
+      {...(href && { href, target: "_blank", rel: "noopener noreferrer" })}
+      {...(onClick && { type: "button", onClick })}
+      {...rest}
+    >
+      {Icon && <Icon className="line-icon" size={22} aria-hidden="true" />}
+      <span className="line-words">
+        <strong>{title}</strong>
+        {note && <span className="small muted">{note}</span>}
+      </span>
+      {value && <span className="line-value">{value}</span>}
+      {(href || onClick) && <ChevronRight className="line-go" size={18} aria-hidden="true" />}
+    </Tag>
+  );
+}
+
+export function Chip({ on, onClick, children }) {
+  return (
+    <button type="button" className="chip" aria-pressed={!!on} onClick={onClick}>
+      {on && <Check size={16} aria-hidden="true" />}
+      {children}
+    </button>
+  );
+}
+
+const messages = {
+  info: Info, done: CircleCheck, warn: TriangleAlert, error: CircleAlert, offline: WifiOff,
+};
+export function Message({ kind = "info", title, children, action }) {
+  const Icon = messages[kind];
+  return (
+    <div className={"message " + kind} role={kind === "error" ? "alert" : "status"}>
+      <Icon size={22} aria-hidden="true" />
+      <div>
+        <strong>{title}</strong>
+        {children && <p>{children}</p>}
+        {action}
+      </div>
+    </div>
+  );
+}
+
+const sea = {
+  Green: ["lower", Waves, "Lower risk"],
+  Amber: ["care", TriangleAlert, "Take care"],
+  Red: ["stop", OctagonX, "Do not swim"],
+};
+export function SeaStatus({ place, level, reason }) {
+  const [look, Icon, words] = sea[level] ?? ["unknown", Clock3, "No current advice"];
+  return (
+    <div className={"sea-status " + look}>
+      <Icon size={26} aria-hidden="true" />
+      <div>
+        <p className="small">{place}</p>
+        <strong>{words}</strong>
+        {reason && <p className="small">{reason}</p>}
+      </div>
+    </div>
+  );
+}
+
+/* shape: card, row or words */
+export function Skeleton({ shape = "words", count = 1, label = "Loading" }) {
+  return (
+    <div role="status" className="skeletons">
+      <span className="sr-only">{label}</span>
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className={"skeleton " + shape} aria-hidden="true">
+          <i /><i /><i />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function EmptyState({ photo, alt, title, children, action }) {
+  return (
+    <section className="empty-state">
+      {photo && <Photo id={photo} alt={alt} ratio="4 / 3" eager />}
+      <h2>{title}</h2>
+      <p className="muted">{children}</p>
+      {action && <div className="empty-action">{action}</div>}
+    </section>
+  );
+}
