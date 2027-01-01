@@ -11,7 +11,7 @@ import Shell from "./shell/Shell";
 import { Skeleton } from "./ui";
 import Explore from "./screens/Explore";
 import Trip from "./screens/Trip";
-import { Events } from "./screens/Tabs";
+import Events from "./screens/Events";
 import MapTab from "./screens/Map";
 import { Credits, More } from "./screens/More";
 import Sos from "./screens/Sos";

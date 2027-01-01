@@ -2,11 +2,12 @@ import { useState } from "react";
 import {
   BedDouble, Building2, Check, Clock3, Compass, DoorOpen, Eye, Heart, Hourglass, MapPin, Mail, OctagonX, Navigation, Salad, Soup, Sparkles, Tag, Utensils, WalletCards,
 } from "lucide-react";
-import { Button, EmptyState, LineRow, Message, SeaStatus, Skeleton, seaLook } from "../ui";
+import { Button, EmptyState, LineRow, Message, SeaStatus, Skeleton } from "../ui";
 import { useData } from "../data/store";
 import { galleDay, galleTime, priceText, usePublic } from "../data/view";
 import { useLocation } from "../data/location";
 import { directionsTo, distanceText, metresTo, placeNote } from "../data/distance";
+import { slotState, whyOff } from "../data/events";
 import { galleryOf } from "../data/gallery";
 import { seaFor, seaLevels } from "../data/sea";
 import { activeOffers, dayOf, hoursText, slotsOf } from "../data/when";
@@ -17,6 +18,7 @@ import { goExplore } from "../shell/nav";
 import AskLocation, { LocationRow } from "../parts/AskLocation";
 import Gallery from "../parts/Gallery";
 import { EnquirySheet } from "../parts/Forms";
+import EventState from "../parts/EventState";
 import { Status } from "../parts/PlaceCard";
 import Reviews, { RatingLine } from "../parts/Reviews";
 import Connection, { TryAgain } from "./Connection";
@@ -65,17 +67,14 @@ function HotelRows({ place }) {
     </>
   );
 }
-function EventTimes({ place, data }) {
+function EventTimes({ place, sea, data }) {
   const slots = slotsOf(place, now(data));
-  const off = place.status === "suspended";
   return (
     <section className="grid gap-2" aria-labelledby="times">
       <h2 id="times">{place.date === dayOf(now(data)) && "Today, "}{galleDay(place.date)}</h2>
       <div>
         {slots.map((s) => {
-          const left = place.placesLeft?.[s.slot];
-          const words = off ? "Suspended" : s.state === "ended" ? "Ended" : s.state === "on" ? "On now" : place.spectator ? "Watching only" : left == null ? "" : left === 0 ? "Full" : `${left} ${left === 1 ? "place" : "places"} left`;
-          return <LineRow key={s.key} big={s.slot} title={words} note={`Ends ${new Date(s.end + 19800000).toISOString().slice(11, 16)}`} />;
+          return <LineRow key={s.key} big={s.slot} title={<EventState state={slotState(place, s, sea)} />} note={`Ends ${new Date(s.end + 19800000).toISOString().slice(11, 16)}`} />;
         })}
         <LineRow icon={Hourglass} title={`${place.duration} minutes`} note="How long it takes" />
       </div>
@@ -83,12 +82,7 @@ function EventTimes({ place, data }) {
   );
 }
 function Suspended({ sea }) {
-  const red = sea?.level === "Red";
-  return (
-    <Message kind="warn" title="This event is suspended">
-      {red ? `The sea at ${sea.name}: ${seaLook("Red").words}. ${sea.reason}.` : "GallePulse has not given a reason."}
-    </Message>
-  );
+  return <Message kind="warn" title="This event is suspended">{whyOff({ status: "suspended" }, sea)}</Message>;
 }
 function MainButton({ place, ask }) {
   const saved = useIsSaved(place.id);
@@ -121,7 +115,7 @@ function Details({ place, data }) {
       {event && sea && <SeaNow sea={sea} data={data} />}
       {event && place.spectator && <Message title="Watching only">You can watch this event, but not take part.</Message>}
       <p>{place.description}</p>
-      {event && <EventTimes place={place} data={data} />}
+      {event && <EventTimes {...{ place, sea, data }} />}
       <div>
         {offer && <LineRow icon={Tag} title={offer.message} note="Offer now" value={"Until " + offer.end} />}
         <LineRow icon={WalletCards} title={priceText(place)} note="Price" />

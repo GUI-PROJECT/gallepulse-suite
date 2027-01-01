@@ -19,7 +19,7 @@ export const dietsOf = (place) => [...new Set(partsOf(place).map(isDiet).filter(
 const starPart = /^([1-5]) stars?$/i;
 export const isStars = (part) => starPart.test(part);
 export const starsOf = (place) => +(place.type === "hotels" && partsOf(place).map((p) => starPart.exec(p)?.[1]).find(Boolean)) || null;
-const priceOf = (place) => (place.price === "Free" ? 0 : /^[\d,]+$/.test(place.price ?? "") ? +place.price.replaceAll(",", "") : null);
+export const priceOf = (place) => (place.price === "Free" ? 0 : /^[\d,]+$/.test(place.price ?? "") ? +place.price.replaceAll(",", "") : null);
 
 export const noFilters = { type: "", open: false, price: null, distance: null, diet: [], stars: [] };
 /* Only the filters that mean something for the chosen category. */
