@@ -94,7 +94,7 @@ function Offers({ held, data }) {
   );
 }
 // A photo and the part of it that must stay in view.
-const tiles = { attractions: [42, "50% 8%"], beaches: [49], food: [63], hotels: [123, "50% 30%"], events: [89, "42% 50%"] };
+const tiles = { attractions: [42, "50% 8%"], beaches: [49], food: [63], hotels: ["lamp-house"], events: [89, "42% 50%"] };
 function Categories() {
   return (
     <section className="grid gap-3" aria-labelledby="categories">

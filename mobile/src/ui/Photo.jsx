@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { photoURL } from "../data/photos";
+import { creditOf } from "../data/gallery";
 import { useData } from "../data/store";
 import { NoPhoto } from "./kinds";
 import tones from "./tones.json";
@@ -44,7 +45,7 @@ function Frame({ id, opened, address, alt, ratio, eager, focus, quiet, kind, cla
           src={address}
           alt={alt}
           decoding="async"
-          style={{ objectPosition: focus }}
+          style={{ objectPosition: focus ?? creditOf(id)?.focus }}
           onLoad={(e) => {
             const done = () => setState("ready");
             e.currentTarget.decode().then(done, done);

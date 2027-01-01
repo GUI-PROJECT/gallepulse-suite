@@ -1,7 +1,10 @@
 import { isUpload } from "../../../src/photoRefs";
-import { notGalle } from "./gallery";
+import { creditOf, notGalle } from "./gallery";
 import { serverBase } from "./server";
-export { photoLabel } from "../../../src/photoRefs";
+import { photoLabel as webLabel } from "../../../src/photoRefs";
+
+/* What a photo shows, in a few words. */
+export const photoLabel = (id, fallback) => creditOf(id)?.alt ?? webLabel(id, fallback);
 
 // The Web's Galle photos, made smaller by scripts/photos.mjs. They are in the app,
 // so they also show without internet.

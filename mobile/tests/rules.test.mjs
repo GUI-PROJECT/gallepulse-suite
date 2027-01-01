@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { galleryOf, leadPhotos } from "../src/data/gallery.js";
+import credits from "../src/photos/credits.json" with { type: "json" };
+import { galleryOf, isIllustrative, leadPhotos } from "../src/data/gallery.js";
 import { distanceText, inRadius, isFar, metresTo } from "../src/data/distance.js";
 import { seaFor, seaLevels } from "../src/data/sea.js";
 import { activeOffers, greeting, nextEvents, openState } from "../src/data/when.js";
@@ -95,6 +96,23 @@ test("photos that do not show Galle are never used", () => {
   const folder = new URL("../src/photos/", import.meta.url);
   for (const id of [65, 81, 82]) assert.equal(existsSync(new URL(id + ".webp", folder)), false);
   assert.ok(readdirSync(folder).reduce((n, f) => n + statSync(new URL(f, folder)).size, 0) < 6e6);
+  const up = (n) => "upload-" + String(n).repeat(64);
+  const palm = place("palm-&-tide", { type: "hotels", img: 82, other: 81 });
+  assert.deepEqual(galleryOf(palm), ["palm-tide"]);
+  assert.deepEqual(galleryOf({ ...palm, id: "another" }), [], "only for its own listing");
+  assert.deepEqual(galleryOf({ ...palm, img: up(1), other: up(1), images: [up(1)] }), [up(1)], "Admin changed the photo");
+  assert.deepEqual(galleryOf({ ...palm, other: up(2), images: [82, up(2)] }), [up(2)], "Admin added a photo");
+  assert.deepEqual(galleryOf({ ...palm, img: 49, other: 49, images: [49] }), [49], "Admin chose another Web photo");
+  assert.equal(isIllustrative(palm, "palm-tide"), true);
+  assert.equal(isIllustrative(palm, up(1)), false);
+  const files = readdirSync(folder).filter((f) => f.endsWith(".webp"));
+  const made = credits.filter((c) => c.listing);
+  assert.equal(new Set(made.map((c) => c.file)).size, 10);
+  for (const c of made) {
+    assert.ok(files.includes(c.file + ".webp"));
+    for (const k of ["title", "author", "source", "licence", "licenceLink", "changes", "alt"]) assert.ok(c[k], c.file + " " + k);
+    assert.match(c.licence, /^(CC BY(-SA)? \d\.\d|CC0|Public domain)$/);
+  }
   const tones = JSON.parse(readFileSync(new URL("../src/ui/tones.json", import.meta.url)));
-  for (const f of readdirSync(folder)) assert.ok(tones[f.replace(".webp", "")], "tone for " + f);
+  for (const f of files) assert.ok(tones[f.replace(".webp", "")], "tone for " + f);
 });

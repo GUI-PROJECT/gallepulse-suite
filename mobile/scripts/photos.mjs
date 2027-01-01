@@ -1,7 +1,8 @@
 // Makes src/photos/*.webp from the Web's photos: node scripts/photos.mjs
 // Needs Chrome. Photos 65, 81 and 82 do not show Galle and are never copied.
+// The photos named in src/photos/credits.json were chosen by hand and are left alone.
 import { chromium } from "playwright";
-import { readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import credits from "../../src/photos.json" with { type: "json" };
 import { notGalle } from "../src/data/gallery.js";
 
@@ -9,8 +10,6 @@ const web = new URL("../../public/", import.meta.url);
 const out = new URL("../src/photos/", import.meta.url);
 const list = Object.keys(credits).filter((id) => !notGalle.has(+id)).map((id) => [id, `images/${id}.jpg`]);
 list.push(["night", "lighthouse-night.jpg"]);
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out);
 const chrome = await chromium.launch({ channel: "chrome" });
 const page = await chrome.newPage();
 let total = 0;

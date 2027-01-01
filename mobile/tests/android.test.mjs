@@ -73,8 +73,8 @@ test("the release build has no 3D, video, sample data or developer pages, and st
   const seeds = readFileSync(new URL("../src/seeds.js", root), "utf8");
   const names = [...seeds.matchAll(/^ {4}"([^"]{6,40})",\r?\n {4}"(?:attractions|beaches|food|hotels|events)"/gm)].map((m) => m[1]);
   assert.ok(names.length > 10);
-  // Photo credits come from photos.json and may name a real landmark.
-  const credits = readFileSync(new URL("../src/photos.json", root), "utf8");
+  // Photo credits come from the two credit files and may name a place.
+  const credits = readFileSync(new URL("../src/photos.json", root), "utf8") + read("src/photos/credits.json");
   for (const word of [...names.filter((n) => !credits.includes(n)), "WebGLRenderer", "Nila Silva", "Examples only", "New address", "127.0.0.1:5180"])
     assert.ok(!text.includes(word), "found " + word);
   const size = (wanted) => list.filter((f) => f.endsWith(".webp") === wanted).reduce((n, f) => n + statSync(f).size, 0);
