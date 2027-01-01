@@ -13,11 +13,11 @@ export function HeartButton({ place }) {
     </button>
   );
 }
-export default function Gallery({ place, photos, heart }) {
+export default function Gallery({ place, photos, heart, low }) {
   const [at, setAt] = useState(0);
   const now = Math.min(at, photos.length - 1);
   return (
-    <section className="gallery" aria-label="Photos">
+    <section className={"gallery" + (low ? " low" : "")} aria-label="Photos">
       <div
         className="gallery-row"
         tabIndex={photos.length > 1 ? 0 : undefined}

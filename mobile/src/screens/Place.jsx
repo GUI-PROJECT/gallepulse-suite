@@ -1,15 +1,15 @@
 import { useState } from "react";
 import {
-  BedDouble, Building2, CalendarDays, Check, Clock3, Compass, DoorOpen, Eye, Heart, Hourglass, MapPin, Mail, Navigation, Salad, Soup, Sparkles, Tag, UtensilsCrossed, WalletCards,
+  BedDouble, Building2, Check, Clock3, Compass, DoorOpen, Eye, Heart, Hourglass, MapPin, Mail, OctagonX, Navigation, Salad, Soup, Sparkles, Tag, Utensils, WalletCards,
 } from "lucide-react";
-import { Button, EmptyState, LineRow, Message, SeaStatus, Skeleton, kinds, seaLook } from "../ui";
+import { Button, EmptyState, LineRow, Message, SeaStatus, Skeleton, seaLook } from "../ui";
 import { useData } from "../data/store";
 import { galleDay, galleTime, priceText, usePublic } from "../data/view";
 import { useLocation } from "../data/location";
 import { directionsTo, distanceText, metresTo, placeNote } from "../data/distance";
 import { galleryOf } from "../data/gallery";
 import { seaFor, seaLevels } from "../data/sea";
-import { activeOffers, slotsOf } from "../data/when";
+import { activeOffers, dayOf, hoursText, slotsOf } from "../data/when";
 import { dietsOf, isDiet, isListed, isStars, partsOf, starsOf } from "../data/find";
 import { toggleSaved, useIsSaved } from "../data/saved";
 import { now } from "../../../src/office";
@@ -21,6 +21,7 @@ import { Status } from "../parts/PlaceCard";
 import Reviews, { RatingLine } from "../parts/Reviews";
 import Connection, { TryAgain } from "./Connection";
 
+const one = { attractions: "Attraction", beaches: "Beach", food: "Food", hotels: "Hotel", events: "Event" };
 const upper = (text) => text && text[0].toUpperCase() + text.slice(1);
 const list = (parts) => upper(parts.join(", "));
 
@@ -40,12 +41,14 @@ function SeaNow({ sea, data }) {
   );
 }
 function FoodRows({ place }) {
-  const [cuisine, ...rest] = partsOf(place).filter((p) => !isDiet(p));
+  const [cuisine, ...others] = partsOf(place).filter((p) => !isDiet(p));
+  // Words about the kind of place are not dishes.
+  const rest = others.filter((p) => !/^(restaurant|caf[eé]|tea room|street food)$/i.test(p));
   const diet = dietsOf(place);
   return (
     <>
-      {cuisine && <LineRow icon={UtensilsCrossed} title="Cuisine" note={upper(cuisine)} />}
-      {rest.length > 0 && <LineRow icon={Soup} title="Menu highlights" note={list(rest)} />}
+      {cuisine && <LineRow icon={Utensils} title={upper(cuisine)} note="Cuisine" />}
+      {rest.length > 0 && <LineRow icon={Soup} title={list(rest)} note="Menu highlights" />}
       <LineRow icon={Salad} title={diet.length ? diet.join(", ") : "No dietary labels"} note="Ask the restaurant about allergies." />
     </>
   );
@@ -58,7 +61,7 @@ function HotelRows({ place }) {
       <LineRow icon={Building2} title={stars ? `${stars}-star hotel` : "Hotel class not listed"} note={stars ? "Hotel class, not a guest rating" : null} />
       {place.room && <LineRow icon={BedDouble} title={`${upper(place.room)} room`} note="Room type" />}
       <LineRow icon={DoorOpen} title={place.available === undefined ? "Rooms not listed" : place.available ? "Rooms available" : "Fully booked"} note="Ask to confirm" />
-      {facilities.length > 0 && <LineRow icon={Sparkles} title="Facilities" note={list(facilities)} />}
+      {facilities.length > 0 && <LineRow icon={Sparkles} title={list(facilities)} note="Facilities" />}
     </>
   );
 }
@@ -67,7 +70,7 @@ function EventTimes({ place, data }) {
   const off = place.status === "suspended";
   return (
     <section className="grid gap-2" aria-labelledby="times">
-      <h2 id="times">{galleDay(place.date)}</h2>
+      <h2 id="times">{place.date === dayOf(now(data)) && "Today, "}{galleDay(place.date)}</h2>
       <div>
         {slots.map((s) => {
           const left = place.placesLeft?.[s.slot];
@@ -104,34 +107,36 @@ function Details({ place, data }) {
   const event = place.type === "events";
   const away = status === "on" ? distanceText(metresTo(place, coords)) : "";
   const linked = event || place.type === "hotels";
-  const tags = ["attractions", "beaches", "events"].includes(place.type) ? partsOf(place) : [];
+  const tags = ["attractions", "beaches"].includes(place.type) ? partsOf(place) : [];
   return (
     <>
-      <Gallery place={place} photos={galleryOf(place)} heart={!event} />
-      <div className="grid gap-2">
-        <p className="small muted">{[kinds[place.type]?.[0].replace(/s$/, ""), place.area].filter(Boolean).join(" · ")}</p>
+      <Gallery place={place} photos={galleryOf(place)} heart={!event} low={place.type === "beaches"} />
+      <div className="grid gap-3">
+        <p className="small muted">{[one[place.type], place.area].filter(Boolean).join(" · ")}</p>
         <h1 className="place-name">{place.name}</h1>
-        {place.type !== "beaches" && <Status {...{ place, levels, data }} />}
+        {place.type === "beaches" ? <SeaNow sea={sea} data={data} /> : <Status {...{ place, levels, data }} />}
         <RatingLine reviews={reviews} />
       </div>
       {event && place.status === "suspended" && <Suspended sea={sea} />}
-      {(place.type === "beaches" || (event && sea)) && <SeaNow sea={sea} data={data} />}
+      {event && sea && <SeaNow sea={sea} data={data} />}
       {event && place.spectator && <Message title="Watching only">You can watch this event, but not take part.</Message>}
       <p>{place.description}</p>
       {event && <EventTimes place={place} data={data} />}
       <div>
         {offer && <LineRow icon={Tag} title={offer.message} note="Offer now" value={"Until " + offer.end} />}
         <LineRow icon={WalletCards} title={priceText(place)} note="Price" />
-        {!event && <LineRow icon={Clock3} title={place.hours?.trim() || "Hours not listed"} note="Hours" />}
+        {!event && <LineRow icon={Clock3} title={hoursText(place.hours)} note="Hours" />}
         {place.type === "food" && <FoodRows place={place} />}
         {place.type === "hotels" && <HotelRows place={place} />}
         <LineRow icon={MapPin} title={place.area || "Area not listed"} note={[away, placeNote(place)].filter(Boolean).join(" · ") || null} {...(linked && { href: directionsTo(place), value: "Directions" })} />
         {!away && <LineRow icon={Compass} title="How far is it?" note={status === "far" ? "You are more than 30 km from Galle" : "Uses your location once"} onClick={() => setSheet("far")} />}
-        {tags.length > 0 && <LineRow icon={event ? CalendarDays : Eye} title="Good for" note={list(tags)} />}
+        {tags.length > 0 && <LineRow icon={Eye} title={list(tags)} note="Tags" />}
       </div>
       <Reviews place={place} reviews={reviews} />
       <div className="action">
-        {place.type === "beaches" && sea?.level === "Red" && <SeaStatus place={"Sea at " + sea.name} level="Red" due={sea.due} />}
+        {place.type === "beaches" && sea?.level === "Red" && (
+          <p className="red-line"><OctagonX size={20} aria-hidden="true" /><span>{sea.due ? "Update due, was: Do not swim" : "Do not swim"}</span></p>
+        )}
         <Connection />
         <MainButton place={place} ask={() => setSheet("enquiry")} />
       </div>

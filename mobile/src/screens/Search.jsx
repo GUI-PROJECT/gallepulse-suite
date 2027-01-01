@@ -101,9 +101,11 @@ function Results({ data, query, filters, coords, clear }) {
     return (
       <EmptyState
         title={query.trim() ? `Nothing for “${query.trim()}”` : "Nothing matches"}
-        action={names.length > 0 && <Button className="wide" onClick={clear}>Clear filters</Button>}
+        action={names.length > 0
+          ? <Button className="wide" onClick={clear}>Clear filters</Button>
+          : <div className="chips">{["tea", "beach", "fort"].map((text) => <Chip key={text} onClick={() => useSearch.setState({ query: text })}>{text}</Chip>)}</div>}
       >
-        {names.length ? "Active filters: " + names.join(", ") + "." : "Check the spelling, or try a shorter word such as tea, beach or fort."}
+        {names.length ? "Active filters: " + names.join(", ") + "." : "Check the spelling, or try one of these."}
       </EmptyState>
     );
   return (

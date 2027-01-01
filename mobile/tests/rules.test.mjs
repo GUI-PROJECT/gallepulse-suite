@@ -6,7 +6,7 @@ import { galleryOf, isIllustrative, leadPhotos } from "../src/data/gallery.js";
 import { directionsTo, distanceText, inRadius, isFar, metresTo } from "../src/data/distance.js";
 import { activeNames, addRecent, dietsOf, find, matches, noFilters, rating, starsOf, withType } from "../src/data/find.js";
 import { seaFor, seaLevels } from "../src/data/sea.js";
-import { activeOffers, greeting, nextEvents, openState } from "../src/data/when.js";
+import { activeOffers, greeting, hoursText, nextEvents, openState } from "../src/data/when.js";
 
 const galle = (time, day = "2026-12-29") => Date.parse(`${day}T${time}:00+05:30`);
 const words = (hours, time) => openState(hours, galle(time)).words;
@@ -25,6 +25,7 @@ test("places that close after midnight", () => {
   for (const time of ["02:00", "12:00", "18:29"]) assert.equal(words("18:30–02", time), "Closed now, opens 18:30");
 });
 test("missing or unclear hours are never guessed", () => {
+  assert.deepEqual(["10–21", "00–24", "18:30-02", "Ask us", ""].map(hoursText), ["10:00–21:00", "All day", "18:30–02:00", "Ask us", "Hours not listed"]);
   for (const hours of ["", "  ", undefined, null]) assert.deepEqual(openState(hours, galle("12:00")), { open: null, words: "Hours not listed" });
   for (const hours of ["Ask at the gate", "Mon–Fri 09–17", "9am–5pm", "08–08", "25–26", "08:75–10", "08", "08–12 & later"])
     assert.deepEqual(openState(hours, galle("12:00")), { open: null, words: "Hours: " + hours });
@@ -103,6 +104,8 @@ test("photos that do not show Galle are never used", () => {
   assert.deepEqual(galleryOf({ ...palm, id: "another" }), [], "only for its own listing");
   assert.deepEqual(galleryOf({ ...palm, img: up(1), other: up(1), images: [up(1)] }), [up(1)], "Admin changed the photo");
   assert.deepEqual(galleryOf({ ...palm, other: up(2), images: [82, up(2)] }), [up(2)], "Admin added a photo");
+  const fort = place("fort-house", { type: "hotels", img: up(1), other: 123, images: [up(1), 123, 43] });
+  assert.deepEqual(galleryOf(fort), [up(1), 43], "the wrong photo does not come back beside it");
   assert.deepEqual(galleryOf({ ...palm, img: 49, other: 49, images: [49] }), [49], "Admin chose another Web photo");
   assert.equal(isIllustrative(palm, "palm-tide"), true);
   assert.equal(isIllustrative(palm, up(1)), false);

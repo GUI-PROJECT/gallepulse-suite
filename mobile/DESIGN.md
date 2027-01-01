@@ -54,5 +54,11 @@ Real Galle places. The photo's own soft colour holds the space, then it fades in
 - The sea line is always the same height. Red stays as a strip under the small header.
 - Live changes update words in place. New things wait behind "Show new information", and notices lie over the page.
 
+## Places
+- The photo grows from its card and returns to it. Without View Transitions the page fades in.
+- Guest stars are gold with a number. Hotel class is a building icon and the words "4-star hotel".
+- "Illustrative photo" is on every photo that does not show that exact place.
+- The main button sits in a bar at the bottom. At a Red beach the bar starts with "Do not swim".
+
 ## Movement
 160 ms for taps, 240 ms for pages and sheets, `cubic-bezier(.2,.7,.2,1)`. Forward comes from the right, back from the left, sheets from below. SOS and sea warnings do not move. The Day to Night fade is 1 second. Reduced motion removes all of it.

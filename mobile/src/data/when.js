@@ -26,6 +26,14 @@ function spans(hours) {
 }
 const inside = ([from, to], minute) => (from < to ? minute >= from && minute < to : minute >= from || minute < to);
 
+/* The hours to read: "10–21" becomes "10:00–21:00". Unclear text stays as written. */
+export function hoursText(hours) {
+  const text = hours?.trim();
+  if (!text) return "Hours not listed";
+  const list = spans(text);
+  if (!list) return text;
+  return list.map(([from, to]) => (from === 0 && to === 1440 ? "All day" : clock(from) + "–" + clock(to))).join(", ");
+}
 /* `open` is true, false, or null when the hours are missing or unclear. */
 export function openState(hours, ms) {
   const text = hours?.trim();

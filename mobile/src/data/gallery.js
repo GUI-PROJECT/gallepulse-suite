@@ -14,9 +14,10 @@ export const creditOf = (id) => named.get(id);
 export function galleryOf(place) {
   const own = [...new Set(galleryIds(place))].filter((id) => isUpload(id) || (Number.isInteger(id) && !notGalle.has(id)));
   const better = chosen.get(place.id);
-  if (place.img !== better?.replaces) return own;
+  if (!better) return own;
   const uploads = own.filter(isUpload);
-  return uploads.length ? [...uploads, ...own.filter((id) => !isUpload(id) && id !== better.replaces)] : [better.file];
+  if (uploads.length) return [...uploads, ...own.filter((id) => !isUpload(id) && id !== better.replaces)];
+  return place.img === better.replaces ? [better.file] : own;
 }
 
 // The photos that really show the listing. Uploads come from the staff, so they count too.

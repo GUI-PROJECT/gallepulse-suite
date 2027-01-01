@@ -74,6 +74,9 @@ adb shell am start -n lk.gallepulse.visitor/.MainActivity
 - SOS opens the dialler with 119 and 1990 already typed. **Do not press call.**
 - Live places and sea levels. Airplane mode shows "Offline. Updated ...".
 - Largest system text size.
+- A place > Directions: the phone's map app opens at the right spot.
+- The photo grows from its card and returns with the Back swipe.
+- Write a review: the keyboard does not hide the text or the button.
 - Explore > Show what is near you: the phone asks only after the tap. Try Allow (precise), Allow (approximate) and Do not allow.
 
 ## 8. Five likely errors

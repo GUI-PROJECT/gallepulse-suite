@@ -35,9 +35,12 @@ export default function PlaceCard({ place, name, data, photo, levels, here, side
     />
   );
 }
-/* Guest ratings are always gold stars with a number. Hotel class never is. */
+/* Guest ratings are always gold stars with a number. Hotel class never is.
+   Gold stars lie over empty ones, so 4.5 really shows four and a half. */
 export const GuestStars = ({ value, size = 18 }) => (
   <span className="guest-stars" aria-hidden="true">
-    {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={size} className={n <= Math.round(value) ? "full" : ""} />)}
+    {["", "full"].map((look) => (
+      <span key={look} className={look} style={look ? { width: value * 20 + "%" } : undefined}>{[1, 2, 3, 4, 5].map((n) => <Star key={n} size={size} />)}</span>
+    ))}
   </span>
 );

@@ -18,6 +18,11 @@ The visitor app. Rules are in `CLAUDE.md`, the look is in `DESIGN.md`, the backe
 - **Before release:** the source and licence of `night.webp` are not confirmed. Admin uploads come from `/api/photos/<id>`.
 - `src/data/when.js` alone decides open now, active offers and next events. Location is read only after a tap and stays in memory.
 
+## Screens
+- `src/data/find.js` has the search and filter rules. `src/data/search.js` keeps the search while a place is open.
+- `src/data/send.js` sends reviews and enquiries. The same words keep the same `requestId`. Enquiries use `POST /api/enquiry` with `{ generation, actionId, owner: "", item: { name, email, subject, message } }`; here `actionId` is the `requestId`.
+- Saved places are in `src/data/saved.js`, on the phone only.
+
 ## Android
 - App id `lk.gallepulse.visitor`, name GallePulse. Capacitor 9.2.1 (core, android, cli), with App 9.0.3, Geolocation 9.0.1, Keyboard 9.0.0, Preferences 9.0.3 and Splash Screen 9.0.3.
 - Android 8 (SDK 26) or newer, target SDK 37, WebView 111 or newer. Older WebViews see `public/webview.html`.

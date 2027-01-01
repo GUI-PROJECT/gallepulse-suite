@@ -27,7 +27,7 @@ function ReviewForm({ place, own, leave }) {
     return <><Message kind="done" title="Thank you. It will appear after a check." /><Button className="wide" onClick={leave}>Close</Button></>;
   const locked = phase === "sending";
   return (
-    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <p className="muted">{place.name}</p>
       <fieldset disabled={locked}>
         <legend className="mb-2 font-semibold">Your stars</legend>
@@ -42,7 +42,7 @@ function ReviewForm({ place, own, leave }) {
       </fieldset>
       <label className="grid gap-1 font-semibold">
         Your comment
-        <textarea className="field" rows={4} maxLength={500} required readOnly={locked} value={values.comment} onChange={(e) => change({ comment: e.target.value })} />
+        <textarea className="field" rows={3} maxLength={500} required readOnly={locked} value={values.comment} onChange={(e) => change({ comment: e.target.value })} />
         <Left text={values.comment} most={500} />
       </label>
       <Trouble {...{ phase, error }} />
@@ -65,13 +65,13 @@ function EnquiryForm({ about, subject, hint, leave }) {
   const ready = values.name.trim() && /^\S+@\S+\.\S+$/.test(values.email.trim()) && values.message.trim().length >= 10;
   const field = (key) => ({ className: "field", required: true, readOnly: locked, value: values[key], onChange: (e) => change({ [key]: e.target.value }) });
   return (
-    <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
       <p className="muted">{about}</p>
       <label className="grid gap-1 font-semibold">Your name<input {...field("name")} autoComplete="name" maxLength={60} /></label>
       <label className="grid gap-1 font-semibold">Your email<input {...field("email")} type="email" autoComplete="email" maxLength={120} /></label>
       <label className="grid gap-1 font-semibold">
         Your message
-        <textarea {...field("message")} rows={4} maxLength={500} placeholder={hint} />
+        <textarea {...field("message")} rows={3} maxLength={500} placeholder={hint} />
         <span className="small muted">{values.message.trim().length < 10 ? "At least 10 letters" : `${values.message.length} of 500`}</span>
       </label>
       <Trouble {...{ phase, error }} />

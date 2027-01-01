@@ -1,9 +1,9 @@
-import { BedDouble, CalendarDays, Landmark, MapPin, UtensilsCrossed, Waves } from "lucide-react";
+import { BedDouble, CalendarDays, Landmark, MapPin, Utensils, Waves } from "lucide-react";
 
 export const kinds = {
   attractions: ["Attractions", Landmark],
   beaches: ["Beaches", Waves],
-  food: ["Food", UtensilsCrossed],
+  food: ["Food", Utensils],
   hotels: ["Hotels", BedDouble],
   events: ["Events", CalendarDays],
 };

@@ -1,5 +1,6 @@
 import { after, before, describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { start, tab } from "./browser.mjs";
 import { fakeServer } from "./fake.mjs";
 
@@ -102,10 +103,10 @@ test("beach: the sea level is near the top, and Red stays above the button", asy
   const { fake, page } = await setup(t, "/place/beach");
   await has(page, "Lower risk");
   await has(page, /^Checked \d\d:\d\d/);
-  assert.equal(await page.locator(".action .sea-status").count(), 0);
+  assert.equal(await page.locator(".action .red-line").count(), 0);
   fake.state.sea[0].level = "Red";
   fake.push();
-  await page.locator(".action .sea-status.stop", { hasText: "Do not swim" }).waitFor();
+  await page.locator(".action .red-line", { hasText: "Do not swim" }).waitFor();
 });
 test("events: places left, watching only, suspended, and never a booking button", async (t) => {
   const { fake, page } = await setup(t, "/place/walk");
@@ -163,6 +164,20 @@ test("a lost answer keeps the text, and trying again saves one review", async (t
   await button(page, "Send review").click();
   await has(page, /^Thank you/);
   assert.equal(new Set(fake.sent.map((s) => s.id)).size, 2, "new words get a new id");
+});
+test("a photo uploaded in Admin takes the place of the chosen one, live", async (t) => {
+  const upload = "upload-" + "a".repeat(64);
+  const { fake, page } = await setup(t, "/", (f) => f.state.listings.push(place("fort-house", "hotels", { img: 123, other: 43, images: [123, 43] })));
+  const body = readFileSync(new URL("../src/photos/90.webp", import.meta.url));
+  await page.route("**/api/photos/" + upload, (r) => r.fulfill({ contentType: "image/webp", body }));
+  await page.goto(app.base + "/place/fort-house");
+  await page.locator('.gallery [data-state="ready"] img[src*="fort-house"]').waitFor();
+  await has(page, "Illustrative photo");
+  Object.assign(fake.state.listings.at(-1), { img: upload, other: 123, images: [upload, 123, 43] });
+  fake.push();
+  await page.locator(`.gallery [data-state="ready"] img[src*="${upload}"]`).waitFor();
+  assert.equal(await count(page, "Illustrative photo"), 0);
+  assert.equal(await page.locator('.gallery img[src*="123"], .gallery img[src*="fort-house"]').count(), 0);
 });
 test("a place that is hidden while open, and the way back", async (t) => {
   const { fake, page } = await setup(t, "/place/cafe");

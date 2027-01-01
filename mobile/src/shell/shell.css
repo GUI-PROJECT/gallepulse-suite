@@ -234,7 +234,7 @@
     top: 0;
     display: flex;
     gap: 8px;
-    margin: -16px -16px -8px;
+    margin: -16px -16px -16px;
     padding: 12px 16px;
     background: var(--bg);
   }
@@ -286,6 +286,8 @@
 
   .gallery { position: relative; flex: none; margin: -16px -16px -4px; }
   .gallery-row { display: flex; height: clamp(220px, 42dvh, 400px); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  /* A beach shows its sea level without scrolling. */
+  .gallery.low .gallery-row { height: clamp(170px, 32dvh, 320px); }
   .gallery-row .photo { flex: none; width: 100%; height: 100%; border-radius: 0; scroll-snap-align: start; scroll-snap-stop: always; }
   .gallery-row .photo:first-child { view-transition-name: place-photo; }
   .gallery-words { position: absolute; inset: auto 16px 12px; display: flex; justify-content: space-between; align-items: end; gap: 8px; pointer-events: none; }
@@ -298,8 +300,11 @@
   .saved { position: relative; display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 8px; }
   .place-name { font-size: 2.5rem; }
   .rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.9375rem; }
-  .guest-stars { display: inline-flex; gap: 2px; color: var(--edge); }
-  .guest-stars .full { color: var(--star); fill: currentColor; }
+  .guest-stars { position: relative; display: inline-flex; color: var(--edge); }
+  .guest-stars > span { display: flex; overflow: hidden; }
+  .guest-stars svg { flex: none; margin-right: 2px; }
+  .guest-stars .full { position: absolute; inset: 0 auto 0 0; color: var(--star); }
+  .guest-stars .full svg { fill: currentColor; }
   .reviews li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
   .star-pick { display: flex; justify-content: space-between; max-width: 320px; }
   .star-pick label { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--edge); }
@@ -309,7 +314,10 @@
   .star-pick :focus-visible + svg { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
   /* The button keeps its own room at the end, so the last words are never under it. */
   .action { position: sticky; z-index: 2; bottom: 0; display: grid; gap: 8px; margin: auto -16px -32px; padding: 10px 16px 12px; border-top: 1px solid var(--line); background: var(--bg); }
-  .action .sea-status { min-height: 0; padding-block: 8px; }
+  .action .message { padding: 8px 14px; }
+  .search-bar ~ .empty-state .empty-action { margin-top: 0; }
+  .red-line { display: flex; align-items: center; gap: 10px; min-height: 40px; margin: -11px -16px 0; padding: 8px 16px; background: var(--stop); color: var(--on-stop); font-weight: 700; }
+  .red-line svg { flex: none; }
 
   .choice { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--edge); border-radius: 26px; }
   .choice label { position: relative; flex: 1 1 auto; }
