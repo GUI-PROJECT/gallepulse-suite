@@ -29,7 +29,8 @@ const firstPaint = {
       injectTo: "head-prepend",
       children: `${themeFor.toString()}
 let choice; try { choice = localStorage.getItem("${themeKey}"); } catch {}
-document.documentElement.dataset.theme = themeFor(choice, Date.now());`,
+document.documentElement.dataset.theme = themeFor(choice, Date.now());
+if (!CSS.supports("color", "color-mix(in lab, red, red)")) location.replace("/webview.html");`,
     },
     {
       tag: "style",

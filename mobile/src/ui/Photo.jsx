@@ -9,11 +9,12 @@ import tones from "./tones.json";
 // it cannot load, the soft colour stays without a message.
 export default function Photo({ id, src, alt = "", ratio = "4 / 3", eager = false, focus, quiet = false, className = "" }) {
   const address = src ?? photoURL(id);
+  const opened = useData((s) => s.opened);
   return (
-    <Frame key={address} {...{ id, address, alt, ratio, eager, focus, quiet, className }} />
+    <Frame key={address} {...{ id, opened, address, alt, ratio, eager, focus, quiet, className }} />
   );
 }
-function Frame({ id, address, alt, ratio, eager, focus, quiet, className }) {
+function Frame({ id, opened, address, alt, ratio, eager, focus, quiet, className }) {
   const box = useRef(null);
   const [near, setNear] = useState(eager);
   const [state, setState] = useState("waiting");
@@ -38,7 +39,7 @@ function Frame({ id, address, alt, ratio, eager, focus, quiet, className }) {
       data-state={state}
       style={{ aspectRatio: ratio, "--tone": tones[id] }}
     >
-      {near && address && state !== "failed" && (
+      {near && opened && address && state !== "failed" && (
         <img
           src={address}
           alt={alt}

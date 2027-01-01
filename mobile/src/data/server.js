@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { readText, writeText } from "./storage";
 
 // __DEBUG__ is true in development and in the debug APK, never in a release build.
@@ -18,6 +19,9 @@ export function cleanServer(text) {
     throw Error("Type a full address, such as http://127.0.0.1:5180");
   }
   if (!["http:", "https:"].includes(url.protocol)) throw Error("The address must start with http or https.");
+  // The debug APK allows plain HTTP to this one address only.
+  if (Capacitor.isNativePlatform() && url.protocol === "http:" && url.hostname !== "127.0.0.1")
+    throw Error("Plain http works only with 127.0.0.1. Use adb reverse, or an https address.");
   return url.origin;
 }
 export async function loadServer() {

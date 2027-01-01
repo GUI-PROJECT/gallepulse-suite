@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same values as src/theme/tokens.css. tests/android.test.mjs compares them. -->
+<resources>
+    <color name="page">#FBF8F2</color>
+    <color name="splash_mark">#0D3A40</color>
+    <color name="icon_background">#0D3A40</color>
+    <color name="icon_mark">#FFF8E7</color>
+    <color name="page_day">#FBF8F2</color>
+    <color name="page_night">#0B1C21</color>
+</resources>

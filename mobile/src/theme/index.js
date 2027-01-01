@@ -1,8 +1,9 @@
 import { create } from "zustand";
 import { useEffect } from "react";
-import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
+import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { themeFor, themeKey } from "./rule";
 
+const Look = registerPlugin("Look"); // LookPlugin.java
 const root = document.documentElement;
 const saved = () => {
   try {
@@ -35,10 +36,12 @@ function paint(theme) {
     .querySelector('meta[name="theme-color"]')
     .setAttribute("content", getComputedStyle(root).getPropertyValue("--bg"));
   useTheme.setState({ theme });
-  if (Capacitor.isNativePlatform())
-    SystemBars.setStyle({
-      style: theme === "night" ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
-    }).catch(() => {});
+  if (!Capacitor.isNativePlatform()) return;
+  // The window first: changing it can reset the status bar icons.
+  Look.set({ choice: useTheme.getState().choice })
+    .catch(() => {})
+    .then(() => SystemBars.setStyle({ style: theme === "night" ? SystemBarsStyle.Dark : SystemBarsStyle.Light }))
+    .catch(() => {});
 }
 function check() {
   const theme = themeFor(useTheme.getState().choice, Date.now());

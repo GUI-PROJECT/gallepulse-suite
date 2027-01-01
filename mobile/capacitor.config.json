@@ -1,0 +1,12 @@
+{
+  "appId": "lk.gallepulse.visitor",
+  "appName": "GallePulse",
+  "webDir": "dist",
+  "loggingBehavior": "none",
+  "server": { "androidScheme": "https", "errorPath": "webview.html" },
+  "android": { "minWebViewVersion": 111, "allowMixedContent": false },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "initialViewportFitValueHint": "cover" },
+    "SplashScreen": { "launchShowDuration": 3000, "launchAutoHide": true, "launchFadeOutDuration": 200 }
+  }
+}

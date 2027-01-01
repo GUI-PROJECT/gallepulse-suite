@@ -1,3 +1,20 @@
 node_modules/
 dist/
 .review/
+
+# Android: build output, this PC's SDK path and every signing key
+android/**/build/
+android/.gradle/
+android/.idea/
+android/.kotlin/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pepk
+keystore.properties
+key.properties
+google-services.json

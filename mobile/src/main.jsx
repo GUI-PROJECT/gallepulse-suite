@@ -5,6 +5,7 @@ import { startTheme } from "./theme";
 import { startNav } from "./shell/nav";
 import { startKeyboard } from "./shell/keyboard";
 import { startData } from "./data/live";
+import { hideSplash } from "./shell/splash";
 import ErrorBoundary from "./shell/ErrorBoundary";
 import Shell from "./shell/Shell";
 import { Skeleton } from "./ui";
@@ -36,6 +37,7 @@ startTheme();
 startNav();
 startKeyboard();
 startData();
+hideSplash();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <ErrorBoundary whole><Shell screens={screens} /></ErrorBoundary>

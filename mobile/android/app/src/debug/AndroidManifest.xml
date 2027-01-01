@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug build only. Newer Android versions may guard 127.0.0.1, which adb reverse
+     uses. Android versions without this permission ignore the line. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.USE_LOOPBACK_INTERFACE" />
+</manifest>

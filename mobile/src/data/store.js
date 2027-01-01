@@ -5,6 +5,7 @@ import { loadServer, serverBase, serverReady } from "./server";
 import { readJson, writeJson } from "./storage";
 
 const empty = {
+  opened: false, // the server address is known
   phase: "loading", // loading, ready, or failed when there is nothing to show
   state: null, // the last good public answer
   stateAt: 0,
@@ -88,6 +89,7 @@ export async function openSaved() {
   working = null;
   set({ ...empty });
   await loadServer();
+  set({ opened: true });
   const [shared, own, copy] = await Promise.all(["public", "mine", "copy"].map((n) => readJson(key(n))));
   if (mark !== run) return;
   set({
