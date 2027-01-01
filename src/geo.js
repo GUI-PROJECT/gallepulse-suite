@@ -50,6 +50,12 @@ export const validPoint = (c) =>
   c[0] <= 6.052 &&
   c[1] >= 80.195 &&
   c[1] <= 80.265;
+const sosZones = ["flag-rock", "unawatuna-beach", "jungle-beach"];
+// An alert's GPS position when the Galle map covers it, otherwise the middle of its zone.
+export const sosPin = (a) =>
+  validPoint(a.coords)
+    ? { coords: a.coords, gps: true }
+    : { coords: anchors[sosZones[a.spot]] };
 export const locationUrl = (p) =>
   "https://www.google.com/maps/search/?api=1&query=" +
   encodeURIComponent(

@@ -23,7 +23,7 @@ import {
   spots,
   visitors,
 } from "./office";
-import { anchors } from "./geo";
+import { sosPin } from "./geo";
 import AreaMap from "./AreaMap";
 import { readInbox, replyToEnquiry } from "./enquiries";
 export function Tickets({ save, admin, page }) {
@@ -361,6 +361,8 @@ export function Coast({ save }) {
     </>
   );
 }
+// Before an alert closes, an older record holds the visitor's words in note.
+const visitorNote = (a) => a.visitorNote || (a.ended ? "" : a.note);
 export function Rescue({ save, officer }) {
   const [, tick] = useState(0);
   useEffect(() => {
@@ -389,8 +391,19 @@ export function Rescue({ save, officer }) {
               </p>
               <p>
                 {a.officer && "Officer · " + a.officer + " · "}
-                {a.team} {a.note}
+                {a.team} {a.ended && a.note && "· Closing note · " + a.note}
               </p>
+              {visitorNote(a) && (
+                <p style={{ overflowWrap: "anywhere" }}>
+                  <b>Visitor note</b> · {visitorNote(a)}
+                </p>
+              )}
+              {a.coords && !sosPin(a).gps && (
+                <p>
+                  <b>GPS</b> · {a.coords.join(", ")} · Outside this map. The pin
+                  shows the zone.
+                </p>
+              )}
               {next && (
                 <form
                   onSubmit={(e) => {
@@ -406,6 +419,8 @@ export function Rescue({ save, officer }) {
                         row.officer = officer;
                         if (f.has("team")) row.team = f.get("team");
                         if (f.has("note")) {
+                          const original = visitorNote(row);
+                          if (original) row.visitorNote = original;
                           row.note = f.get("note");
                           row.ended = Date.now();
                         }
@@ -444,13 +459,10 @@ export function Rescue({ save, officer }) {
             <AreaMap
               items={[
                 {
-                  name: spots[a.spot],
+                  ...sosPin(a),
+                  name: spots[a.spot] + (sosPin(a).gps ? " · GPS" : ""),
                   id: a.id,
-                  precision: "Sample SOS",
-                  coords:
-                    anchors[
-                      ["flag-rock", "unawatuna-beach", "jungle-beach"][a.spot]
-                    ],
+                  precision: sosPin(a).gps ? "Visitor GPS" : "Sample SOS",
                 },
               ]}
             />

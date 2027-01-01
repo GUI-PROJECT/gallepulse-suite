@@ -176,7 +176,7 @@ const visitorActions = {
       source,
       status: "sent",
       started: Date.now(),
-      ...(note ? { note } : {}),
+      ...(note ? { visitorNote: note } : {}),
       ...(coords ? { coords } : {}),
     };
     data.alerts.unshift(created);

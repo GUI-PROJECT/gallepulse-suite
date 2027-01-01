@@ -273,11 +273,11 @@ async function checkApi() {
       source: "Mobile",
       status: "sent",
       started: 0,
-      note: alert.note,
+      visitorNote: alert.visitorNote,
       coords: [6.009, 80.248],
     },
   );
-  assert.match(alert.note, /^Strong\s+current\s+ශ්‍රී$/);
+  assert.match(alert.visitorNote, /^Strong\s+current\s+ශ්‍රී$/);
   assert.deepEqual((await records()).alerts[0], alert);
   assert.deepEqual(
     (await expect(200, "state", undefined, as(c))).alerts,
@@ -290,7 +290,7 @@ async function checkApi() {
     { spot: 0, notes: "a".repeat(5000), generation: 99 },
     as(b, "not_mine"),
   );
-  assert.equal(long.note.length, 300);
+  assert.equal(long.visitorNote.length, 300);
   for (const bad of [
     {},
     { spot: 3 },
@@ -363,6 +363,76 @@ async function checkApi() {
   console.log(target, "website cookie session passed");
 }
 
+// The office shows the exact position and keeps the visitor's words after closing.
+async function checkRescue(admin, click, alert) {
+  const older = { spot: 0, source: "Mobile", status: "sent" };
+  await edit((d) =>
+    d.alerts.push(
+      { ...older, id: "S-OLD", started: Date.now(), note: "Older record" },
+      {
+        ...older,
+        id: "S-FAR",
+        started: Date.now(),
+        visitorNote: "Far away",
+        coords: [6.9271, 79.8612],
+      },
+    ),
+  );
+  const card = (id) =>
+    admin.locator("section.box").filter({
+      has: admin.getByRole("heading", { name: new RegExp("^" + id + " ·") }),
+    });
+  const exact = card(alert.id);
+  await exact.getByText("Visitor note · Client helper SOS").waitFor();
+  await exact.locator(".pin.gps").waitFor();
+  assert.match(
+    await exact.locator(".geoInfo").innerText(),
+    /Jungle Beach · GPS[\s\S]*6\.0131, 80\.2402/,
+  );
+  const far = card("S-FAR");
+  await far.getByText(/6\.9271, 79\.8612 · Outside this map/).waitFor();
+  const old = card("S-OLD");
+  for (const zone of [far, old]) {
+    await zone.locator(".pin").waitFor();
+    assert.equal(await zone.locator(".pin.gps").count(), 0);
+    assert.match(
+      await zone.locator(".geoInfo").innerText(),
+      /6\.0237039, 80\.2175489/,
+    );
+  }
+  if (process.env.GP_SHOT)
+    await exact.screenshot({ path: process.env.GP_SHOT + target + ".png" });
+  for (const [row, id, words] of [
+    [exact, alert.id, "Client helper SOS"],
+    [old, "S-OLD", "Older record"],
+  ]) {
+    await click(row, "Acknowledge");
+    await click(row, "Dispatch");
+    await row.getByLabel("Closing note").fill("Closed by office");
+    await click(row, "Resolve");
+    await row.getByText(/Closing note · Closed by office/).waitFor();
+    await row.getByText("Visitor note · " + words).waitFor();
+    const saved = (await records()).alerts.find((a) => a.id === id);
+    assert.equal(saved.status, "resolved");
+    assert.equal(saved.note, "Closed by office");
+    assert.equal(saved.visitorNote, words);
+  }
+  // The operations map keeps a GPS pin separate from nearby listings.
+  await expect(
+    201,
+    "sos",
+    { spot: 1, coords: [6.0082, 80.2444] },
+    {
+      origin: base,
+      Cookie: "__Host-gp_device=rescue; gp_device=" + crypto.randomUUID(),
+    },
+  );
+  await click(admin.locator("aside"), "Operations map");
+  await admin.locator(".opsMap .pin.gps").nth(1).waitFor();
+  assert.equal(await admin.locator(".opsMap .pin.gps").count(), 2);
+  console.log(target, "GPS pins and preserved visitor notes passed");
+}
+
 // Drive src/data.js from another origin while the office is open.
 async function checkClient() {
   process.env.VITE_API_BASE_URL = base;
@@ -417,7 +487,11 @@ async function checkClient() {
       eventId: "courtyard-cooking-class",
       slot: "17:00",
     });
-    const alert = await data.sendSos({ spot: 2, notes: "Client helper SOS" });
+    const alert = await data.sendSos({
+      spot: 2,
+      notes: "Client helper SOS",
+      coords: [6.0131, 80.2402],
+    });
     const review = await data.submitReview({
       place: "galle-fort",
       stars: 5,
@@ -433,7 +507,7 @@ async function checkClient() {
   assert.equal(result.review.author, "phone_guest");
   assert.match(result.error, /spectators/);
   await phone.getByText(new RegExp(result.ticket.id)).waitFor();
-  await admin.getByText("Client helper SOS").waitFor();
+  await checkRescue(admin, click, result.alert);
   await click(admin.locator("aside"), "Reviews");
   await admin.getByText("Client helper review").waitFor();
   assert.deepEqual(errors, []);

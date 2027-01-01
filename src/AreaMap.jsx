@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowUpRight, X, MapPin } from "lucide-react";
+import { ArrowUpRight, X, MapPin, LocateFixed } from "lucide-react";
 import { validPoint, locationUrl, assets, webHref } from "./geo";
 import "./geo.css";
 export function LocationLink({ p }) {
@@ -66,9 +66,11 @@ export default function AreaMap({
       items.forEach((p, i) => {
         if (!validPoint(p.coords)) return;
         const pos = map.latLngToContainerPoint(p.coords);
-        const cluster = groups.find((g) => g.pos.distanceTo(pos) < 43);
+        // A GPS pin marks an exact position, so it never joins a cluster.
+        const cluster =
+          !p.gps && groups.find((g) => !g.gps && g.pos.distanceTo(pos) < 43);
         if (cluster) cluster.ids.push(p.id);
-        else groups.push({ pos, ids: [p.id], order: i + 1 });
+        else groups.push({ pos, ids: [p.id], order: i + 1, gps: p.gps });
       });
       setPins(groups);
     }
@@ -119,7 +121,8 @@ export default function AreaMap({
             className={
               "pin" +
               (ids.includes(active?.id) ? " hot" : "") +
-              (p.precision === "Area only" ? " approximate" : "")
+              (p.precision === "Area only" ? " approximate" : "") +
+              (p.gps ? " gps" : "")
             }
             title={p.name}
             aria-label={
@@ -127,7 +130,15 @@ export default function AreaMap({
             }
             onClick={() => select(ids)}
           >
-            {ids.length > 1 ? ids.length : route ? order : <MapPin size={17} />}
+            {ids.length > 1 ? (
+              ids.length
+            ) : route ? (
+              order
+            ) : p.gps ? (
+              <LocateFixed size={19} />
+            ) : (
+              <MapPin size={17} />
+            )}
           </button>
         );
       })}

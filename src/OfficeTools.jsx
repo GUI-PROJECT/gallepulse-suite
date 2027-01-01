@@ -21,7 +21,7 @@ import {
 } from "./data";
 import { now, stamp, spots } from "./office";
 import { readInbox } from "./enquiries";
-import { anchors } from "./geo";
+import { sosPin } from "./geo";
 import AreaMap from "./AreaMap";
 import { Rescue } from "./Operations";
 import { fresh } from "./Listing";
@@ -269,11 +269,11 @@ export function OpsMap({ open, admin, active, go }) {
     ...places.map((p) => ({ ...p, layer: p.slots ? "Events" : "Places" })),
     ...(admin
       ? active.map((a) => ({
-          name: "SOS · " + spots[a.spot],
+          ...sosPin(a),
+          name:
+            "SOS · " + spots[a.spot] + (sosPin(a).gps ? " · GPS " + a.id : ""),
           id: a.id,
           precision: a.status,
-          coords:
-            anchors[["flag-rock", "unawatuna-beach", "jungle-beach"][a.spot]],
           layer: "Alerts",
         }))
       : []),

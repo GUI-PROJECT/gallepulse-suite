@@ -38,6 +38,11 @@
   background: #ad4229;
   z-index: 2;
 }
+.geo .pin.gps {
+  background: #c01f2e;
+  z-index: 3;
+  box-shadow: 0 0 0 7px #c01f2e40;
+}
 .geo .pin.approximate {
   border-style: dashed;
 }
