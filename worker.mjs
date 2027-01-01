@@ -1,12 +1,18 @@
 import { photosRequest } from "./photoStore.mjs";
 import { DurableObject } from "cloudflare:workers";
-import { seed, project, applyAction } from "./councilRules.mjs";
+import {
+  seed,
+  project,
+  applyAction,
+  isVisitorAction,
+} from "./councilRules.mjs";
 import {
   isAppOrigin,
   corsHeaders,
   preflightHeaders,
   appMayUse,
   aliasTaken,
+  visitorOwner,
   deviceTokens,
 } from "./apiAccess.mjs";
 
@@ -167,7 +173,7 @@ export class CouncilDemo extends DurableObject {
       const text = await request.text();
       if (text.length > 800000)
         return json({ error: "Demo request too large." }, 413);
-      const body = JSON.parse(text);
+      let body = JSON.parse(text);
       const old = read();
       if (route === "alias" || route === "enquiry") {
         if (
@@ -206,6 +212,21 @@ export class CouncilDemo extends DurableObject {
         )
           return json({ error: "Demo capacity reached." }, 429);
       }
+      if (isVisitorAction(route)) {
+        const visitor = visitorOwner(
+          sql,
+          route,
+          device,
+          body,
+          request.headers.get("x-gp-alias"),
+        );
+        if (visitor.error) return json({ error: visitor.error }, visitor.code);
+        body = {
+          ...body,
+          owner: visitor.owner,
+          source: bearer ? "Mobile" : "Web",
+        };
+      }
       if (route === "commit" && body.reset)
         return json({ error: "Reset is available in offline mode only." }, 403);
       const result = applyAction(
@@ -232,6 +253,7 @@ export class CouncilDemo extends DurableObject {
           } catch {}
         }
       }
+      if (result.created) return json(result.created, 201);
       return json({ ok: true });
     } catch {
       return json({ error: "Check the submitted demo record." }, 400);

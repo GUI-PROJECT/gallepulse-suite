@@ -1,14 +1,24 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdirSync } from "node:fs";
-import { seed, project, applyAction } from "./councilRules.mjs";
+import {
+  seed,
+  project,
+  applyAction,
+  isVisitorAction,
+} from "./councilRules.mjs";
 import {
   isAppOrigin,
   corsHeaders,
   preflightHeaders,
   appMayUse,
   aliasTaken,
+  visitorOwner,
   deviceTokens,
 } from "./apiAccess.mjs";
+const cookieDevice = (req) =>
+  /(?:^|; *)gp_device=([a-f0-9-]{36})(?:;|$)/.exec(
+    req.headers.cookie || "",
+  )?.[1] || "";
 export function councilServer() {
   return {
     name: "gallepulse-local-office",
@@ -57,6 +67,14 @@ export function councilServer() {
           res.writeHead(200, {
             "Content-Type": "text/html; charset=utf-8",
             "Cache-Control": "no-store",
+            ...(!cookieDevice(req)
+              ? {
+                  "Set-Cookie":
+                    "gp_device=" +
+                    crypto.randomUUID() +
+                    "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax",
+                }
+              : {}),
           });
           return res.end(html);
         }
@@ -88,6 +106,8 @@ export function councilServer() {
           return send(200, await devices.issue());
         // The local website keeps its simulated identity. App and token requests must own the name.
         const verified = app || !!device;
+        // Its cookie only links a browser to bookings, alerts and reviews.
+        const session = device || (app ? "" : cookieDevice(req));
         const owns = (alias) =>
           !!(
             device &&
@@ -134,7 +154,7 @@ export function councilServer() {
               return send(413, { error: "Demo data exceeds 3 MB." });
             chunks.push(chunk);
           }
-          const body = JSON.parse(Buffer.concat(chunks).toString());
+          let body = JSON.parse(Buffer.concat(chunks).toString());
           if (route === "seen") {
             if (/^\d+\/\d+$/.test(body.viewed)) push({ viewed: body.viewed });
             return send(200, { ok: true });
@@ -157,6 +177,21 @@ export function councilServer() {
                 "Choose another visitor name. This one belongs to another device.",
               );
           }
+          if (isVisitorAction(route)) {
+            const visitor = visitorOwner(
+              sql,
+              route,
+              session,
+              body,
+              req.headers["x-gp-alias"],
+            );
+            if (visitor.error) return abort(visitor.code, visitor.error);
+            body = {
+              ...body,
+              owner: visitor.owner,
+              source: device ? "Mobile" : "Web",
+            };
+          }
           const result = applyAction(
             old,
             route,
@@ -178,15 +213,16 @@ export function councilServer() {
             );
           write.run(content);
           if (body.reset) sql("DELETE FROM visitors");
-          if (device && route === "alias")
+          if (session && route === "alias")
             sql(
               "INSERT OR IGNORE INTO visitors VALUES(?,?)",
               body.owner,
-              device,
+              session,
             );
           db.exec("COMMIT");
           inTransaction = false;
           push({ generation: data.generation, revision: data.revision });
+          if (result.created) return send(201, result.created);
           return send(200, { ok: true });
         } catch (e) {
           if (inTransaction) db.exec("ROLLBACK");

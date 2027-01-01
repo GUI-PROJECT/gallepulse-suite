@@ -3,8 +3,8 @@
 // node tests/access.mjs worker   worker.mjs in the Workers runtime, needs npm run build:cloud
 import { chromium } from "playwright";
 import { build, preview } from "vite";
-import { spawn, execFileSync } from "node:child_process";
-import { randomBytes, randomUUID } from "node:crypto";
+import { startBackend } from "./backends.mjs";
+import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -15,53 +15,9 @@ assert.ok(["local", "worker"].includes(target), "Choose local or worker");
 const worker = target === "worker";
 const temp = mkdtempSync(path.join(tmpdir(), "gp-access-"));
 const closing = [];
-const officeKey = randomBytes(32).toString("hex");
-const base = worker ? "http://localhost:8790" : "http://127.0.0.1:5182";
+let officeKey, base;
 const app = "https://localhost";
 
-async function startWorker() {
-  const child = spawn(
-    "npx --yes wrangler@4.173.1 dev --ip 127.0.0.1 --port 8790 --inspector-port 0 --show-interactive-dev-session=false " +
-      `--var OFFICE_KEY:${officeKey} --persist-to "${path.join(temp, "state")}"`,
-    {
-      shell: true,
-      detached: process.platform !== "win32",
-      env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" },
-    },
-  );
-  let log = "";
-  for (const s of [child.stdout, child.stderr]) s.on("data", (d) => (log += d));
-  closing.push(() => {
-    try {
-      if (process.platform === "win32")
-        execFileSync("taskkill", ["/pid", child.pid, "/T", "/F"], {
-          stdio: "ignore",
-        });
-      else process.kill(-child.pid);
-    } catch {}
-  });
-  for (let i = 0; i < 160; i++) {
-    if (child.exitCode !== null) break;
-    const ready = await fetch(base + "/api/state").then(
-      (r) => r.ok,
-      () => false,
-    );
-    if (ready) return;
-    await new Promise((r) => setTimeout(r, 500));
-  }
-  throw Error("Worker did not start\n" + log);
-}
-async function startLocal() {
-  process.env.GP_TEST_DB = "memory";
-  const server = await preview({
-    configFile: "backend.config.mjs",
-    preview: { port: 5182, strictPort: true },
-  });
-  closing.push(() => {
-    server.httpServer.closeAllConnections();
-    return server.close();
-  });
-}
 // A client built the way the mobile app is, on its own origin.
 async function startApp() {
   process.env.VITE_API_BASE_URL = base;
@@ -392,7 +348,12 @@ async function checkBrowsers(browser, appBase, uploaded) {
 
 let browser;
 try {
-  await (worker ? startWorker() : startLocal());
+  ({ base, officeKey } = await startBackend(
+    target,
+    worker ? 8790 : 5182,
+    temp,
+    closing,
+  ));
   browser = await chromium.launch({ channel: "chrome" });
   await checkCors();
   await checkTokens();

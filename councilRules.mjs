@@ -1,5 +1,5 @@
 import { defaults, categories } from "./src/seeds.js";
-import { derive } from "./src/office.js";
+import { derive, issued, issueTicket, spots } from "./src/office.js";
 import { validGallery } from "./src/photoRefs.js";
 
 // Classroom simulator. Staff profiles are fictional, not authenticated accounts.
@@ -108,11 +108,114 @@ export function project(data, view, alias) {
       "actions",
     ])
       data[k] = [];
+    for (const r of data.reviews) delete r.author;
   }
   return data;
 }
+
+const refuse = (code, error) => ({ code, error });
+// Drop control characters and text-direction overrides. Keep the joiners Sinhala needs.
+const clean = (text) =>
+  text
+    .replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]+/g, " ")
+    .trim();
+
+// Each action changes data and returns the created record. The server resolves body.owner first.
+const visitorActions = {
+  bookings(data, { eventId, slot, quantity = 1, owner }) {
+    derive(data);
+    const event = data.listings.find(
+      (p) => p.id === eventId && p.type === "events",
+    );
+    if (["suspended", "cancelled", "completed"].includes(event?.status))
+      return refuse(409, "This event is " + event.status + ".");
+    if (event?.status !== "published") return refuse(404, "Event unavailable.");
+    if (event.spectator)
+      return refuse(422, "This event is for spectators. No ticket is needed.");
+    if (!event.slots.includes(slot))
+      return refuse(422, "Choose an available time slot.");
+    if (!Number.isInteger(quantity) || quantity < 1)
+      return refuse(422, "Choose at least one seat.");
+    const left = event.capacity - issued(data, eventId, slot);
+    if (quantity > left)
+      return refuse(
+        409,
+        left > 0 ? "Seats left: " + left + "." : "This time slot is full.",
+      );
+    try {
+      return { created: issueTicket(data, eventId, slot, owner, quantity) };
+    } catch (e) {
+      return refuse(409, e.message);
+    }
+  },
+  sos(data, { spot, notes = "", coords, source }) {
+    if (!Number.isInteger(spot) || !spots[spot])
+      return refuse(422, "Choose a coastal zone.");
+    if (typeof notes !== "string") return refuse(422, "Check the SOS notes.");
+    if (
+      coords != null &&
+      !(
+        Array.isArray(coords) &&
+        coords.length === 2 &&
+        coords.every(Number.isFinite) &&
+        Math.abs(coords[0]) <= 90 &&
+        Math.abs(coords[1]) <= 180
+      )
+    )
+      return refuse(422, "Send coordinates as [latitude, longitude].");
+    if (
+      data.alerts.filter((a) => !["resolved", "cancelled"].includes(a.status))
+        .length >= 100
+    )
+      return refuse(429, "Demo capacity reached.");
+    // A long note is shortened. It never blocks an alert.
+    const note = Array.from(clean(notes)).slice(0, 300).join("");
+    const created = {
+      id: "S-" + (100 + data.alerts.length),
+      spot,
+      source,
+      status: "sent",
+      started: Date.now(),
+      ...(note ? { note } : {}),
+      ...(coords ? { coords } : {}),
+    };
+    data.alerts.unshift(created);
+    return { created };
+  },
+  reviews(data, { place, stars, comment, owner }) {
+    derive(data);
+    if (!data.listings.some((p) => p.id === place && p.status === "published"))
+      return refuse(404, "Place unavailable.");
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5)
+      return refuse(422, "Choose 1 to 5 stars.");
+    const text = typeof comment === "string" ? clean(comment) : "";
+    if (!text || text.length > 500)
+      return refuse(422, "Write a comment of up to 500 characters.");
+    if (data.reviews.filter((r) => r.status === "pending").length >= 150)
+      return refuse(429, "Demo capacity reached.");
+    const created = {
+      id: "R-" + crypto.randomUUID(),
+      place,
+      stars,
+      comment: text,
+      status: "pending",
+      ...(owner ? { author: owner } : {}),
+    };
+    data.reviews.unshift(created);
+    return { created };
+  },
+};
+export const isVisitorAction = (route) => Object.hasOwn(visitorActions, route);
 export function applyAction(old, route, body, view, stored) {
-  const abort = (code, error) => ({ code, error });
+  const abort = refuse;
+  if (isVisitorAction(route))
+    body = {
+      ...body,
+      actionId: body?.actionId ?? crypto.randomUUID(),
+      // A demo reset must not block an alert.
+      generation:
+        route === "sos" ? old.generation : (body?.generation ?? old.generation),
+    };
   if (old.generation !== body.generation)
     return abort(409, "Demo was reset. Reopen this screen.");
   const action = body.actionId;
@@ -121,8 +224,13 @@ export function applyAction(old, route, body, view, stored) {
   if (old.actions.includes(action)) {
     return { duplicate: true };
   }
-  let data;
-  if (route === "enquiry" || route === "alias") {
+  let data, created;
+  if (isVisitorAction(route)) {
+    data = structuredClone(old);
+    const outcome = visitorActions[route](data, body);
+    if (outcome.error) return outcome;
+    created = outcome.created;
+  } else if (route === "enquiry" || route === "alias") {
     data = structuredClone(old);
     const owner = body.owner || "";
     if (owner && !/^[a-z0-9_]{3,20}$/.test(owner))
@@ -199,5 +307,5 @@ export function applyAction(old, route, body, view, stored) {
   data.generation = old.generation + (reset ? 1 : 0);
   data.revision = reset ? 1 : old.revision + 1;
   data.actions = reset ? [action] : [...old.actions.slice(-499), action];
-  return { data };
+  return { data, created };
 }

@@ -84,6 +84,11 @@ export async function sendAction(route, fields) {
   const result = await response.json();
   if (response.status === 409) await fetchCatalogue();
   if (!response.ok) throw Error(result.error || "Unable to save record.");
+  // The record is saved. A failed refresh must not invite a second submission.
+  if (response.status === 201) {
+    await fetchCatalogue().catch(() => {});
+    return result;
+  }
   if (hosted) {
     channel?.postMessage({ changed: true });
     if (!channel)
@@ -93,6 +98,17 @@ export async function sendAction(route, fields) {
   }
   await fetchCatalogue();
 }
+// Visitor submissions. Each resolves to the saved record and needs a connected server.
+async function submit(route, fields) {
+  if (!connectedMode) throw Error("Connect to the council server first.");
+  return sendAction(route, fields);
+}
+export const bookEvent = ({ eventId, slot, quantity = 1 }) =>
+  submit("bookings", { eventId, slot, quantity });
+export const sendSos = ({ spot, notes, coords }) =>
+  submit("sos", { spot, notes, coords });
+export const submitReview = ({ place, stars, comment }) =>
+  submit("reviews", { place, stars, comment });
 export async function connectCatalogue() {
   if (!connectedMode) return;
   await fetchCatalogue();
