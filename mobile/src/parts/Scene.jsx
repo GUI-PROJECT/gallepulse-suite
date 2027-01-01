@@ -3,7 +3,7 @@ import { Search } from "lucide-react";
 import { Photo } from "../ui";
 import { greeting } from "../data/when";
 import { useTheme } from "../theme";
-import { open } from "../shell/nav";
+import { openSearch } from "../data/search";
 
 export const scenePhotos = [32, "night"];
 /* The top photo. It is sticky with a negative top, so it shrinks into a strip
@@ -46,7 +46,7 @@ export default function Scene({ children }) {
         <h1>Good <em>{greeting()}</em></h1>
         <p>Galle is waiting for you.</p>
       </div>
-      <button type="button" className="scene-search" onClick={() => open("/search")}>
+      <button type="button" className="scene-search" onClick={() => openSearch()}>
         <Search size={20} aria-hidden="true" /> Search Galle
       </button>
       {children}

@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import credits from "../src/photos/credits.json" with { type: "json" };
 import { galleryOf, isIllustrative, leadPhotos } from "../src/data/gallery.js";
-import { distanceText, inRadius, isFar, metresTo } from "../src/data/distance.js";
+import { directionsTo, distanceText, inRadius, isFar, metresTo } from "../src/data/distance.js";
+import { activeNames, addRecent, dietsOf, find, matches, noFilters, rating, starsOf, withType } from "../src/data/find.js";
 import { seaFor, seaLevels } from "../src/data/sea.js";
 import { activeOffers, greeting, nextEvents, openState } from "../src/data/when.js";
 
@@ -115,4 +116,43 @@ test("photos that do not show Galle are never used", () => {
   }
   const tones = JSON.parse(readFileSync(new URL("../src/ui/tones.json", import.meta.url)));
   for (const f of files) assert.ok(tones[f.replace(".webp", "")], "tone for " + f);
+});
+
+test("search looks in name, category, cuisine, tags and dietary words", () => {
+  const cafe = place("c", { name: "Pedlar’s Café", tags: "Sri Lankan · Rice and curry · Vegetarian" });
+  for (const q of ["", "pedlars", "  CAFE  ", "cafe   sri", "vegetarian", "rice", "food"]) assert.equal(matches(cafe, q), true, q);
+  for (const q of ["beach", "cafe halal"]) assert.equal(matches(cafe, q), false, q);
+});
+test("filters leave out what is not known", () => {
+  const list = [
+    place("free", { type: "attractions", price: "Free", hours: "08–18" }), place("late", { price: "1,800", hours: "18–02", tags: "Halal" }),
+    place("odd", { price: "Ask", hours: "Ask us", tags: "Non-vegetarian" }), place("far", { price: "900", hours: "08–18", coords: [6.05, 80.25] }),
+    place("nowhere", { price: "900", hours: "08–18", coords: undefined }), place("hotel", { type: "hotels", price: "22,000", hours: "00–24", tags: "4 stars · Pool" }),
+    place("gone", { status: "hidden" }),
+  ];
+  const ids = (filters, coords) => find(list, "", { ...noFilters, ...filters }, { ms: galle("16:10"), coords }).map((p) => p.id);
+  assert.deepEqual(ids({ open: true }), ["free", "far", "nowhere", "hotel"]);
+  assert.deepEqual(ids({ price: 1000 }), ["free", "far", "nowhere"]);
+  assert.deepEqual(ids({ diet: ["Halal"] }), ["late"]);
+  assert.deepEqual(ids({ stars: [4, 5] }), ["hotel"]);
+  assert.deepEqual(ids({ distance: 500, type: "food" }, [6.03, 80.217]), ["late", "odd"]);
+  assert.deepEqual([dietsOf(list[2]), starsOf(list[5]), starsOf(list[0])], [[], 4, null]);
+});
+test("changing the category drops filters that do not fit", () => {
+  const food = { ...noFilters, type: "food", open: true, price: 2000, diet: ["Halal"], distance: 500 };
+  assert.deepEqual(withType(food, "hotels"), { ...noFilters, type: "hotels", distance: 500 });
+  assert.deepEqual(activeNames(food), ["Food", "Open now", "Up to LKR 2,000", "Within 500 m", "Halal"]);
+});
+test("the last five searches, without repeats", () => {
+  const list = ["a1", "b1", "c1", "d1", "e1", "  Tea  room ", "TEA ROOM", "x"].reduce(addRecent, []);
+  assert.deepEqual(list, ["TEA ROOM", "e1", "d1", "c1", "b1"]);
+});
+test("the average uses approved reviews only", () => {
+  assert.deepEqual(rating([{ status: "approved", stars: 5 }, { status: "approved", stars: 4 }, { status: "pending", stars: 1 }]), { count: 2, average: 4.5 });
+  assert.deepEqual(rating([]), { count: 0, average: null });
+});
+test("directions open the map app on the phone", () => {
+  assert.equal(directionsTo(place("a"), true), "geo:6.03,80.217?q=6.03,80.217(a)");
+  assert.equal(directionsTo(place("Lloyd Tower", { coords: undefined }), true), "geo:0,0?q=Lloyd%20Tower%2C%20Galle%2C%20Sri%20Lanka");
+  assert.match(directionsTo(place("a"), false), /^https:\/\/www\.google\.com\/maps/);
 });

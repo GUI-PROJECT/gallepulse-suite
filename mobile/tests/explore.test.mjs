@@ -84,7 +84,7 @@ test("live changes never move the page, and a Red warning shows at once", async 
   await page.waitForTimeout(300);
   const before = await top();
   fake.state.sea[0].level = "Red";
-  fake.state.listings.push(place("new", "attractions", { featured: true }));
+  fake.state.listings.push(place("new", "food"));
   fake.push({ offers: [{ place: "cafe", radius: 80, message: "New tea", start: "16:00", end: "18:00" }, fake.state.offers[0]] });
   await page.getByRole("button", { name: /Do not swim: Test shore/ }).waitFor();
   await has(page, "Ended");
@@ -92,8 +92,30 @@ test("live changes never move the page, and a Red warning shows at once", async 
   assert.equal(await count(page, "New tea"), 0);
   await page.getByRole("button", { name: "Show new information" }).click();
   await has(page, "New tea");
-  await has(page, "Test new");
   assert.equal(await count(page, "Far tea"), 0);
+});
+test("Featured and Start here change live, with one height and no repeats", async (t) => {
+  const { fake, page } = await setup(t, (s) => { s.listings.find((p) => p.id === "cafe").name = "Test cafe with a very long name that needs more than one line"; });
+  await page.locator("main").dispatchEvent("pointerdown");
+  await page.waitForTimeout(300);
+  const heading = page.getByRole("heading", { name: "What do you feel like?" });
+  const top = () => heading.evaluate((e) => e.getBoundingClientRect().top);
+  const lower = page.locator("section", { has: page.locator("#places") });
+  await has(page, "Start here");
+  const before = await top();
+  assert.equal(await lower.getByText("Test cafe").count(), 1);
+  const cafe = fake.state.listings.find((p) => p.id === "cafe");
+  cafe.featured = true;
+  fake.push();
+  await page.getByRole("heading", { name: "Featured" }).waitFor();
+  assert.equal(await top(), before);
+  assert.equal(await page.locator(".row-wide .photo-card").count(), 1);
+  assert.equal(await lower.getByText("Test cafe").count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Show new information" }).count(), 0);
+  cafe.featured = false;
+  fake.push();
+  await has(page, "Start here");
+  assert.equal(await top(), before);
 });
 test("a place that is hidden while the page is open says so", async (t) => {
   const { fake, page } = await setup(t);

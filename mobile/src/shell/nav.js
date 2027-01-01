@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { flushSync } from "react-dom";
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
 
@@ -32,13 +33,46 @@ function setStack(path, move) {
   const { tab, stacks } = useNav.getState();
   useNav.setState({ stacks: { ...stacks, [tab]: path }, move });
 }
-export function open(path) {
+export function open(path, move = "forward") {
   const state = useNav.getState();
   if (currentPath(state) === path) return;
   const stack = [...state.stacks[state.tab], path];
   scrolled.delete(state.tab + stack.join(">"));
   // SOS appears at once. Everything else shows where it came from.
-  setStack(stack, path === "/sos" ? "none" : "forward");
+  setStack(stack, path === "/sos" ? "none" : move);
+}
+// The card each place page was opened from, so the photo can return to it.
+const spots = new Map();
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* The photo in `card` grows into the next page, or the page's photo shrinks into
+   the card that `find` returns. Without View Transitions the page fades in. */
+function grow(card, change, find) {
+  if (calm() || !document.startViewTransition) return change("fade");
+  const name = (box, value) => box?.querySelector(".photo") && (box.querySelector(".photo").style.viewTransitionName = value);
+  let target;
+  name(card, "place-photo");
+  const moving = document.startViewTransition(() => {
+    flushSync(() => change("photo"));
+    target = find?.();
+    name(target, "place-photo");
+  });
+  const done = () => {
+    name(card, "");
+    name(target, "");
+  };
+  moving.finished.then(done, done);
+}
+export function openPlace(id, card) {
+  const path = "/place/" + encodeURIComponent(id);
+  if (!card?.dataset.spot) return open(path);
+  const { tab, stacks } = useNav.getState();
+  spots.set(tab + [...stacks[tab], path].join(">"), card.dataset.spot);
+  grow(card, (move) => open(path, move));
+}
+/* To the first page of Explore, from anywhere. */
+export function goExplore() {
+  const { stacks } = useNav.getState();
+  useNav.setState({ tab: "explore", stacks: { ...stacks, explore: ["/"] }, move: "back" });
 }
 export function selectTab(tab) {
   const state = useNav.getState();
@@ -68,7 +102,13 @@ export function goBack() {
     return true;
   }
   const { tab, stacks } = useNav.getState();
-  if (stacks[tab].length > 1) setStack(stacks[tab].slice(0, -1), "back");
+  const spot = spots.get(currentKey(useNav.getState()));
+  const up = (move) => {
+    const now = useNav.getState();
+    if (now.stacks[now.tab].length > 1) setStack(now.stacks[now.tab].slice(0, -1), move);
+  };
+  if (stacks[tab].length > 1 && spot) grow(null, up, () => document.querySelector(`[data-spot="${CSS.escape(spot)}"]`));
+  else if (stacks[tab].length > 1) up("back");
   else if (tab !== "explore") selectTab("explore");
   else return false;
   return true;

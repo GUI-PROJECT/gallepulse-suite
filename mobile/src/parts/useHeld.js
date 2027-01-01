@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const settle = 4000;
 const sign = (view) => JSON.stringify(view);
-const keysOf = (view) => Object.entries(view).flatMap(([part, list]) => (Array.isArray(list) ? list.map((v) => part + v) : []));
+const keysOf = (view) => Object.entries(view).flatMap(([part, list]) => (Array.isArray(list) ? list.map((v) => (part === "order" ? "places" : part) + v) : []));
 /* Keeps the order of a page still while someone reads it. `view` holds only names
    of things, so their details stay live. It is replaced when the page opens, in its
    first seconds before any touch, when `mode` changes, or when `show` is called. */
@@ -26,7 +26,7 @@ export function useHeld(view, mode) {
   const old = new Set(held ? keysOf(held.view) : []);
   return {
     held: held?.view ?? view,
-    isNew: !!view && !!held && keysOf(view).some((k) => !old.has(k)),
+    isNew: !!view && !!held && keysOf({ ...view, order: null }).some((k) => !old.has(k)),
     show: () => hold({ mode, text, view }),
   };
 }

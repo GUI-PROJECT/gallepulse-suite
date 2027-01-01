@@ -8,11 +8,11 @@ export { default as Sheet } from "./Sheet";
 export { kinds } from "./kinds";
 
 /* kind: main, quiet or sos */
-export function Button({ kind = "main", icon: Icon, busy, href, className = "", children, ...rest }) {
+export function Button({ kind = "main", icon: Icon, busy, disabled, href, className = "", children, ...rest }) {
   const Tag = href ? "a" : "button";
   return (
     <Tag
-      {...(href ? { href } : { type: "button", disabled: !!busy || rest.disabled })}
+      {...(href ? { href } : { type: "button", disabled: !!busy || !!disabled })}
       {...rest}
       aria-busy={busy ? true : undefined}
       className={`button ${kind} ${className}`}
@@ -24,10 +24,10 @@ export function Button({ kind = "main", icon: Icon, busy, href, className = "", 
 }
 
 /* `side` puts a small photo beside the words. `status` is an icon and words. */
-export function PhotoCard({ photo, alt, kind, type, title, facts = [], status, note, side, onClick }) {
+export function PhotoCard({ photo, alt, kind, type, title, facts = [], status, note, side, onClick, ...rest }) {
   const Tag = onClick ? "button" : "article";
   return (
-    <Tag className={"photo-card" + (side ? " side" : "")} {...(onClick && { type: "button", onClick })}>
+    <Tag className={"photo-card" + (side ? " side" : "")} {...rest} {...(onClick && { type: "button", onClick })}>
       <span className="photo-card-top">
         <Photo id={photo} alt={alt} kind={kind} ratio={side ? "1" : "3 / 2"} />
         {type && <span className="plate">{type}</span>}

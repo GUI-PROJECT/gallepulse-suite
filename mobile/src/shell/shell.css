@@ -60,6 +60,7 @@
     padding: 16px 16px 32px;
   }
   main[data-move="forward"] .page { animation: from-right var(--move) var(--ease); }
+  main[data-move="fade"] .page { animation: appear var(--move); }
   main[data-move="back"] .page { animation: from-left var(--move) var(--ease); }
   .calls { position: sticky; bottom: 0; margin: auto -16px -32px; padding: 12px 16px 24px; background: var(--bg); }
 
@@ -191,7 +192,18 @@
     scroll-padding: 16px;
     scrollbar-width: none;
   }
-  .row-wide > * { flex: none; width: min(82%, 340px); scroll-snap-align: start; }
+  .row-wide > * { flex: none; width: min(82%, 340px); scroll-snap-align: start; container-type: inline-size; }
+  /* One line each, so every card has the same height. Very large text gets three. */
+  .row-wide .photo-card-words > strong, .row-wide .status-line, .row-wide .sea-word, .row-wide .facts { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .row-wide .facts { flex-wrap: nowrap; }
+  .row-wide .facts span { overflow: hidden; text-overflow: ellipsis; }
+  .row-wide .facts span:first-child { flex: none; }
+  @container (max-width: 15rem) {
+    .row-wide .photo-card-words > strong { height: 3lh; white-space: normal; }
+    .row-wide :is(.status-line, .sea-word) { height: 2lh; white-space: normal; }
+    .row-wide .facts { flex-direction: column; }
+  }
+  .soft { animation: appear var(--move); }
   .tiles { display: flex; flex-wrap: wrap; gap: 8px; }
   .tile { position: relative; flex: 1 1 max(28%, 6.2rem); height: 7rem; border-radius: 14px; }
   .tile:nth-child(-n + 2) { flex-basis: max(40%, 8rem); }
@@ -216,6 +228,89 @@
   .links { display: flex; flex-wrap: wrap; gap: 0 20px; }
   .links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 
+  .search-bar {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    display: flex;
+    gap: 8px;
+    margin: -16px -16px -8px;
+    padding: 12px 16px;
+    background: var(--bg);
+  }
+  .search-bar form { position: relative; display: flex; flex: 1; align-items: center; min-width: 0; }
+  .search-bar form > svg { position: absolute; left: 16px; color: var(--accent); pointer-events: none; }
+  .search-bar input {
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 48px;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink);
+    appearance: none;
+  }
+  .search-bar input::placeholder { color: var(--muted); opacity: 1; }
+  .search-bar input::-webkit-search-cancel-button { display: none; }
+  .search-bar .round { position: absolute; right: 4px; }
+  .filter-button {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    min-height: 52px;
+    border: 1px solid var(--edge);
+    border-radius: 999px;
+    background: var(--surface);
+  }
+  .filter-button b {
+    position: absolute;
+    top: -4px;
+    right: -2px;
+    min-width: 1.5em;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 0.8125rem;
+    line-height: 1.5em;
+    text-align: center;
+  }
+  .recent { display: grid; gap: 8px; }
+  .recent-head { display: flex; align-items: center; justify-content: space-between; }
+  .recent-head h2 { font: 700 1rem/1.3 var(--font-head); letter-spacing: -0.02em; }
+  .text-button { min-height: 44px; padding: 0 4px; justify-self: start; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .sheet-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 -16px calc(-20px - var(--sab)); padding: 12px 16px calc(16px + var(--sab)); border-top: 1px solid var(--line); background: var(--surface); }
+  .sheet-foot .quiet { min-height: 52px; }
+
+  .gallery { position: relative; flex: none; margin: -16px -16px -4px; }
+  .gallery-row { display: flex; height: clamp(220px, 42dvh, 400px); overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+  .gallery-row .photo { flex: none; width: 100%; height: 100%; border-radius: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+  .gallery-row .photo:first-child { view-transition-name: place-photo; }
+  .gallery-words { position: absolute; inset: auto 16px 12px; display: flex; justify-content: space-between; align-items: end; gap: 8px; pointer-events: none; }
+  .gallery-words span { padding: 5px 12px; border-radius: 999px; background: var(--plate); color: var(--on-photo); font-size: 0.8125rem; font-weight: 600; }
+  .gallery-words .counter { margin-left: auto; font-variant-numeric: tabular-nums; }
+  .heart { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--ink); }
+  .heart[aria-pressed="true"] { color: var(--accent); }
+  .heart[aria-pressed="true"] svg { fill: currentColor; }
+  .gallery .heart { position: absolute; top: 12px; right: 16px; }
+  .saved { position: relative; display: grid; grid-template-columns: 1fr 48px; align-items: center; gap: 8px; }
+  .place-name { font-size: 2.5rem; }
+  .rating { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 0.9375rem; }
+  .guest-stars { display: inline-flex; gap: 2px; color: var(--edge); }
+  .guest-stars .full { color: var(--star); fill: currentColor; }
+  .reviews li { display: grid; gap: 4px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .star-pick { display: flex; justify-content: space-between; max-width: 320px; }
+  .star-pick label { position: relative; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; color: var(--edge); }
+  .star-pick .full { color: var(--star); }
+  .star-pick .full svg { fill: currentColor; }
+  .star-pick input { position: absolute; inset: 0; opacity: 0; }
+  .star-pick :focus-visible + svg { outline: 3px solid var(--accent); outline-offset: 4px; border-radius: 50%; }
+  /* The button keeps its own room at the end, so the last words are never under it. */
+  .action { position: sticky; z-index: 2; bottom: 0; display: grid; gap: 8px; margin: auto -16px -32px; padding: 10px 16px 12px; border-top: 1px solid var(--line); background: var(--bg); }
+  .action .sea-status { min-height: 0; padding-block: 8px; }
+
   .choice { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border: 1px solid var(--edge); border-radius: 26px; }
   .choice label { position: relative; flex: 1 1 auto; }
   .choice input { position: absolute; inset: 0; opacity: 0; }
@@ -236,9 +331,12 @@
   .call b { padding-inline: 4px; font: 400 3rem/1 var(--font-display); }
   .failed { display: grid; align-content: center; justify-items: start; gap: 16px; flex: 1; padding: 24px 16px; }
 }
+::view-transition-group(*) { animation-duration: var(--move); animation-timing-function: var(--ease); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--move); }
+::view-transition-old(place-photo), ::view-transition-new(place-photo) { height: 100%; object-fit: cover; overflow: clip; }
 @keyframes from-right { from { opacity: 0; transform: translateX(28px); } }
 @keyframes from-left { from { opacity: 0; transform: translateX(-28px); } }
 /* On a very short screen the calls scroll with the page instead of covering it. */
 @media (max-height: 500px) {
-  .calls { position: static; }
+  .calls, .action { position: static; }
 }

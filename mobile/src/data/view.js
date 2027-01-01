@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { derive, stamp } from "../../../src/office";
 import { useData } from "./store";
+import { shortDay } from "./when";
 
 /* The public data at this minute: ended sea advice becomes "Unknown" by itself. */
 export function usePublic() {
@@ -12,8 +13,6 @@ export function usePublic() {
   }, []);
   return state && derive(structuredClone(state));
 }
-const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
-const shortDay = (text) => Number(text.slice(8, 10)) + " " + months[Number(text.slice(5, 7)) - 1];
 /* 14:20 today, or 31 Dec, 14:20. Always Galle time. */
 export function galleTime(ms, today = Date.now()) {
   const text = stamp(ms);

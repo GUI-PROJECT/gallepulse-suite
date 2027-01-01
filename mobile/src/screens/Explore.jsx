@@ -1,24 +1,24 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { LocateFixed, RefreshCw, Tag } from "lucide-react";
-import { Button, EmptyState, LineRow, Photo, PhotoCard, SeaWord, Skeleton, kinds } from "../ui";
+import { Button, EmptyState, LineRow, Photo, Skeleton, kinds } from "../ui";
 import { useData } from "../data/store";
-import { photoLabel } from "../data/photos";
 import { freshFirst, leadPhotos } from "../data/gallery";
-import { distanceText, inRadius, metresTo, roughAbove } from "../data/distance";
+import { inRadius, metresTo, roughAbove } from "../data/distance";
 import { useLocation } from "../data/location";
-import { seaFor, seaLevels } from "../data/sea";
-import { activeOffers, nextEvents, offerKey, openState, slotsOf } from "../data/when";
+import { seaLevels } from "../data/sea";
+import { openSearch } from "../data/search";
+import { activeOffers, nextEvents, offerKey, slotsOf } from "../data/when";
 import { galleDay, priceText, usePublic } from "../data/view";
 import { now } from "../../../src/office";
-import { open } from "../shell/nav";
+import { open, openPlace } from "../shell/nav";
 import AskLocation from "../parts/AskLocation";
+import PlaceCard from "../parts/PlaceCard";
 import Scene, { scenePhotos } from "../parts/Scene";
 import { SeaLine, SeaStrip } from "../parts/SeaLine";
 import { useHeld } from "../parts/useHeld";
 import Connection, { TryAgain } from "./Connection";
 
 const visible = (data, type) => data.listings.filter((p) => p.status === "published" && (type ? p.type === type : p.type !== "events"));
-const openPlace = (id) => open("/place/" + encodeURIComponent(id));
 
 /* One of each type in turn, so the list is not ten restaurants. */
 function mixed(places) {
@@ -26,48 +26,66 @@ function mixed(places) {
   const longest = Math.max(0, ...groups.map((g) => g.length));
   return Array.from({ length: longest }, (_, i) => groups.map((g) => g[i])).flat().filter(Boolean);
 }
-/* What the page shows now, as names only. Details are looked up when drawing. */
-function plan(data, place) {
+/* Admin's featured places, or a few first stops while there are none. */
+function firstRow(data) {
   const marked = visible(data).filter((p) => p.featured);
-  const featured = (marked.length ? marked : [...visible(data, "attractions").slice(0, 3), ...visible(data, "beaches").slice(0, 2)]).slice(0, 6);
+  return {
+    chosen: marked.length > 0,
+    places: (marked.length ? marked : [...visible(data, "attractions").slice(0, 3), ...visible(data, "beaches").slice(0, 2)]).slice(0, 6),
+  };
+}
+/* What the page shows now, as names only. Details are looked up when drawing. */
+function plan(data, place, first) {
   const exact = place && place.accuracy <= roughAbove;
   const offers = activeOffers(data).filter((o) => !exact || inRadius(o, place.coords));
   const events = nextEvents(data);
-  const taken = new Set(featured.map((p) => p.id));
+  const taken = new Set(first.places.map((p) => p.id));
   const near = place && visible(data)
     .map((p) => [p, metresTo(p, place.coords)])
     .filter(([, m]) => m != null)
     .sort((a, b) => a[1] - b[1])
     .map(([p]) => p);
+  const order = near ?? [
+    ...freshFirst(mixed(visible(data).filter((p) => !taken.has(p.id))), [...scenePhotos, ...leadPhotos(first.places, scenePhotos).values()]),
+    ...first.places,
+  ];
   return {
-    chosen: marked.length > 0,
     exact: !!exact,
     today: events.today,
-    featured: featured.map((p) => p.id),
     offers: offers.map((o) => o.key),
     events: events.slots.slice(0, 5).map((s) => s.key),
-    places: (near ?? freshFirst(mixed(visible(data).filter((p) => !taken.has(p.id))), [...scenePhotos, ...leadPhotos(featured, scenePhotos).values()])).slice(0, 6).map((p) => p.id),
+    places: order.slice(0, 6).map((p) => p.id),
+    order: order.map((p) => p.id),
   };
 }
-function Card({ place, data, photo, levels, here, side }) {
-  const listed = place?.status === "published";
-  if (!listed) return <PhotoCard side={side} kind={place?.type} title={place?.name ?? "This place"} facts={["No longer listed"]} />;
-  const sea = seaFor(place, levels);
-  const { words, open: isOpen } = openState(place.hours, now(data));
+/* A place that became featured leaves this list. Another one takes its seat, so
+   the list keeps its length and nothing else moves. */
+function seats(held, first, near) {
+  if (near) return held.places;
+  const taken = new Set(first.places.map((p) => p.id));
+  const spare = held.order.filter((id) => !held.places.includes(id) && !taken.has(id));
+  return held.places.map((id) => (taken.has(id) ? spare.shift() : id)).filter(Boolean);
+}
+/* Cards here have one fixed height, so changing the places never moves the page. */
+function FirstRow({ first, photos, data, levels, here }) {
+  const row = useRef(null);
+  const key = first.chosen + first.places.map((p) => p.id).join();
+  useLayoutEffect(() => {
+    row.current.scrollLeft = key === rowPlace.key ? rowPlace.left : 0;
+    rowPlace.key = key;
+  }, [key]);
   return (
-    <PhotoCard
-      side={side}
-      photo={photo}
-      alt={side ? "" : photoLabel(photo, place.name)}
-      kind={place.type}
-      type={side ? null : kinds[place.type]?.[0]}
-      title={place.name}
-      status={sea ? <SeaWord level={sea.level} due={sea.due} /> : <span className={"small" + (isOpen ? " open" : "")}>{words}</span>}
-      facts={[priceText(place), here ? distanceText(metresTo(place, here)) : place.area].filter(Boolean)}
-      onClick={() => openPlace(place.id)}
-    />
+    <section className="grid gap-3" aria-labelledby="featured">
+      <h2 id="featured" key={"h" + first.chosen} className="soft">{first.chosen ? "Featured" : "Start here"}</h2>
+      <div key={key} ref={row} className="row-wide soft" onScroll={(e) => (rowPlace.left = e.currentTarget.scrollLeft)}>
+        {first.places.map((p) => (
+          <div key={p.id}><PlaceCard spot={"first-" + p.id} place={p} {...{ data, levels, here }} photo={photos.get(p.id)} /></div>
+        ))}
+      </div>
+    </section>
   );
 }
+const rowPlace = { key: "", left: 0 };
 function Offers({ held, data }) {
   const on = new Set(activeOffers(data).map((o) => o.key));
   const offers = held.offers.map((key) => [key, data.offers.find((o) => offerKey(o) === key)]);
@@ -101,7 +119,7 @@ function Categories() {
       <h2 id="categories">What do you <em>feel like?</em></h2>
       <div className="tiles">
         {Object.entries(tiles).map(([type, [photo, focus]]) => (
-          <button key={type} type="button" className="tile" onClick={() => open("/search/" + type)}>
+          <button key={type} type="button" className="tile" onClick={() => openSearch(type)}>
             <Photo id={photo} ratio="auto" focus={focus} quiet />
             <span>{kinds[type][0]}</span>
           </button>
@@ -137,7 +155,7 @@ function Events({ held, data }) {
     </section>
   );
 }
-function Places({ held, data, photos, levels, place }) {
+function Places({ ids, data, photos, levels, place }) {
   const status = useLocation((s) => s.status);
   const [ask, setAsk] = useState(false);
   return (
@@ -151,8 +169,8 @@ function Places({ held, data, photos, levels, place }) {
           onClick={() => setAsk(true)}
         />
       )}
-      {held.places.map((id) => (
-        <Card key={id} side place={data.listings.find((p) => p.id === id)} {...{ data, levels }} photo={photos.get(id)} here={place?.coords} />
+      {ids.map((id) => (
+        <PlaceCard key={id} side spot={"more-" + id} place={data.listings.find((p) => p.id === id)} {...{ data, levels }} photo={photos.get(id)} here={place?.coords} />
       ))}
       {ask && <AskLocation why="Your location lets us show the nearest places and offers first." close={() => setAsk(false)} />}
     </section>
@@ -161,25 +179,17 @@ function Places({ held, data, photos, levels, place }) {
 function Content({ data, levels }) {
   const { status, coords, accuracy } = useLocation();
   const place = status === "on" ? { coords, accuracy } : null;
-  const { held, isNew, show } = useHeld(plan(data, place), place ? "near" : "all");
-  const find = (id) => data.listings.find((p) => p.id === id);
-  const photos = leadPhotos([...held.featured, ...held.places].map(find).filter(Boolean), scenePhotos);
+  const first = firstRow(data);
+  const { held, isNew, show } = useHeld(plan(data, place, first), place ? "near" : "all");
+  const ids = seats(held, first, !!place);
+  const photos = leadPhotos([...first.places, ...ids.map((id) => data.listings.find((p) => p.id === id)).filter(Boolean)], scenePhotos);
   return (
     <>
-      {held.featured.length > 0 && (
-        <section className="grid gap-3" aria-labelledby="featured">
-          <h2 id="featured">{held.chosen ? "Featured" : "Start here"}</h2>
-          <div className="row-wide">
-            {held.featured.map((id) => (
-              <Card key={id} place={find(id)} {...{ data, levels }} photo={photos.get(id)} here={place?.coords} />
-            ))}
-          </div>
-        </section>
-      )}
+      {first.places.length > 0 && <FirstRow {...{ first, photos, data, levels }} here={place?.coords} />}
       <Offers held={held} data={data} />
       <Categories />
       <Events held={held} data={data} />
-      {held.places.length > 0 && <Places {...{ held, data, photos, levels, place }} />}
+      {ids.length > 0 && <Places {...{ ids, data, photos, levels, place }} />}
       <div className="dock">
         <div>
           {isNew && <Button icon={RefreshCw} onClick={show}>Show new information</Button>}

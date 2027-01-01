@@ -3,6 +3,9 @@
 // The Web's own rules in src/data.js start its Web page, so they cannot be imported.
 import { at, now, stamp } from "../../../src/office.js";
 
+const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+/* "2026-12-31" is 31 Dec. */
+export const shortDay = (text) => Number(text.slice(8, 10)) + " " + months[Number(text.slice(5, 7)) - 1];
 export const dayOf = (ms) => stamp(ms).slice(0, 10);
 const minuteOf = (ms) => toMinute(stamp(ms).slice(11));
 const pad = (n) => String(n).padStart(2, "0");
@@ -56,6 +59,15 @@ export const slotsOf = (event, ms) =>
     const end = start + event.duration * 60000;
     return { key: event.id + "|" + slot, event, slot, start, end, state: ms >= end ? "ended" : ms >= start ? "on" : "next" };
   });
+/* The next time of one event in words. */
+export function eventWords(event, ms) {
+  if (event.status === "suspended") return "Suspended";
+  const slots = slotsOf(event, ms);
+  const next = slots.find((s) => s.state === "on") ?? slots.find((s) => s.state === "next");
+  if (!next) return slots.length ? "Ended" : "Time not listed";
+  if (next.state === "on") return "On now, until " + stamp(next.end).slice(11);
+  return (dayOf(next.start) === dayOf(ms) ? "Today" : shortDay(event.date)) + ", " + next.slot;
+}
 /* What is left today, or the next dates when nothing is left. */
 export function nextEvents(state, ms = now(state)) {
   const left = state.listings

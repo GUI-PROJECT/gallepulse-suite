@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { onNewDevice, privateRequest, request } from "./http";
 import { goodMine, goodState, intoCopy, isOlder, joinMine, joinState } from "./keep";
+import { loadSaved } from "./saved";
 import { loadServer, serverBase, serverReady } from "./server";
 import { readJson, writeJson } from "./storage";
 
@@ -90,6 +91,7 @@ export async function openSaved() {
   set({ ...empty });
   await loadServer();
   set({ opened: true });
+  await loadSaved();
   const [shared, own, copy] = await Promise.all(["public", "mine", "copy"].map((n) => readJson(key(n))));
   if (mark !== run) return;
   set({

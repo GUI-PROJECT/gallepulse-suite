@@ -37,7 +37,7 @@ const text = [
   ...["primary", "sos", "lower", "care", "stop", "panel"].map((p) => ["on-" + p, p]),
   ...["scrim", "plate"].flatMap((p) => [["on-photo", p], ["gold", p]]),
 ];
-const shapes = pages.flatMap((p) => ["edge", "accent", "primary", "sos-edge"].map((t) => [t, p]));
+const shapes = pages.flatMap((p) => ["edge", "accent", "primary", "sos-edge", "star"].map((t) => [t, p]));
 
 for (const [name, palette] of Object.entries(palettes))
   test(`${name}: words 4.5:1, borders and focus 3:1`, () => {

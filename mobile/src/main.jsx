@@ -14,7 +14,8 @@ import Trip from "./screens/Trip";
 import { Events, MapTab } from "./screens/Tabs";
 import { Credits, More } from "./screens/More";
 import Sos from "./screens/Sos";
-import { Place, Search } from "./screens/Soon";
+import Place from "./screens/Place";
+import Search from "./screens/Search";
 
 const screens = {
   "/": Explore,

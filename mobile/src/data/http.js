@@ -27,7 +27,8 @@ export async function request(path, { method = "GET", body, token, base = server
     throw new ApiError("network", "Cannot reach GallePulse.", response?.status);
   }
   if (!response.ok)
-    throw new ApiError(answer?.error ?? "server_error", answer?.message ?? "GallePulse could not answer.", response.status, answer);
+    // The enquiry desk puts its sentence in `error`. The others send a code and a message.
+    throw new ApiError(answer?.error ?? "server_error", answer?.message ?? (/\s/.test(answer?.error) ? answer.error : "GallePulse could not answer."), response.status, answer);
   return answer;
 }
 
