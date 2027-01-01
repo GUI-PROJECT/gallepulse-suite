@@ -14,8 +14,7 @@ The visitor app. Rules are in `CLAUDE.md`, the look is in `DESIGN.md`, the backe
 - Screens read `src/data/store.js`. Nothing else calls `fetch`.
 - The device token, the last good data and the saved copy of old tickets are kept in Capacitor Preferences, separately for each server address.
 - A private or loopback address uses SSE, any other address uses WebSocket. `VITE_API_MODE=local` or `hosted` overrides this.
-- The Web's Galle photos are in `src/photos/` as WebP (3.7 MB). `node scripts/photos.mjs` makes the numbered ones. The named ones were chosen by hand for one listing and one wrong photo each; `src/photos/credits.json` has their licences. An Admin photo always wins.
-- **Before release:** the source and licence of `night.webp` are not confirmed. Admin uploads come from `/api/photos/<id>`.
+- The Web's Galle photos are in `src/photos/` as WebP (3.7 MB). `node scripts/photos.mjs` makes the numbered ones. The named ones were chosen by hand for one listing and one wrong photo each; `src/photos/credits.json` has their licences. An Admin photo always wins. Admin uploads come from `/api/photos/<id>`.
 - `src/data/when.js` alone decides open now, active offers and next events. Location is read only after a tap and stays in memory.
 
 ## Screens

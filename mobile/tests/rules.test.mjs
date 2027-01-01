@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import credits from "../src/photos/credits.json" with { type: "json" };
+import { ownArtwork, photoCredits, shareAlike } from "../src/data/credits.js";
 import { galleryOf, isIllustrative, leadPhotos } from "../src/data/gallery.js";
 import { directionsTo, distanceText, inRadius, isFar, metresTo } from "../src/data/distance.js";
 import { activeNames, addRecent, dietsOf, find, matches, noFilters, rating, starsOf, withType } from "../src/data/find.js";
@@ -158,4 +159,24 @@ test("directions open the map app on the phone", () => {
   assert.equal(directionsTo(place("a"), true), "geo:6.03,80.217?q=6.03,80.217(a)");
   assert.equal(directionsTo(place("Lloyd Tower", { coords: undefined }), true), "geo:0,0?q=Lloyd%20Tower%2C%20Galle%2C%20Sri%20Lanka");
   assert.match(directionsTo(place("a"), false), /^https:\/\/www\.google\.com\/maps/);
+});
+
+test("every bundled picture has a complete credit", () => {
+  const root = new URL("../", import.meta.url);
+  const all = ["src", "public", "android/app/src"].flatMap((dir) => readdirSync(new URL(dir, root), { recursive: true }).map((f) => dir + "/" + f.replaceAll("\\", "/")));
+  const pictures = all.filter((f) => /\.(webp|jpe?g|png|svg|gif|avif|ico)$/i.test(f));
+  const credits = new Map(photoCredits.map((c) => [`src/photos/${c.file}.webp`, c]));
+  assert.deepEqual(pictures.filter((f) => !credits.has(f)), [], "pictures without a credit");
+  assert.deepEqual([...credits.keys()].filter((f) => !pictures.includes(f)), [], "credits without a picture");
+  for (const c of photoCredits) {
+    for (const k of ["name", "title", "author", "changes"]) assert.ok(c[k]?.trim(), `${c.file}: no ${k}`);
+    assert.match(c.licence, /^(CC BY(-SA)? \d\.\d|CC0|Public domain)$/, c.file);
+    assert.match(c.source, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:./, c.file);
+    assert.match(c.licenceLink, c.licence.startsWith("CC") ? /^https:\/\/creativecommons\.org\// : /^https:/, c.file);
+    if (shareAlike(c)) assert.match(c.licenceLink, /by-sa/, c.file);
+  }
+  const drawings = all.filter((f) => /res\/drawable[^/]*\//.test(f));
+  const own = ownArtwork.flatMap((a) => a.files);
+  assert.deepEqual(drawings.filter((f) => !own.some((o) => f.endsWith(o))), [], "drawings that are not listed as ours");
+  for (const o of own) assert.ok(all.some((f) => f.endsWith(o)), o);
 });

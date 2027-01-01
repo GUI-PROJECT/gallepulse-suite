@@ -18,7 +18,6 @@
   "93": "#6f8377",
   "120": "#6f482b",
   "123": "#a5b09f",
-  "night": "#15171b",
   "palm-tide": "#4d655c",
   "fort-courtyard": "#4e5254",
   "lamp-house": "#1e1716",
@@ -28,5 +27,6 @@
   "sunset-hoppers": "#dcad29",
   "coconut-lane": "#94681f",
   "tea-at-five": "#514e47",
-  "morning-tea-walk": "#38423a"
+  "morning-tea-walk": "#38423a",
+  "evening": "#0b0a05"
 }

@@ -9,7 +9,6 @@ import { notGalle } from "../src/data/gallery.js";
 const web = new URL("../../public/", import.meta.url);
 const out = new URL("../src/photos/", import.meta.url);
 const list = Object.keys(credits).filter((id) => !notGalle.has(+id)).map((id) => [id, `images/${id}.jpg`]);
-list.push(["night", "lighthouse-night.jpg"]);
 const chrome = await chromium.launch({ channel: "chrome" });
 const page = await chrome.newPage();
 let total = 0;

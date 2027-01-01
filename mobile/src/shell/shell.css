@@ -136,14 +136,18 @@
   .scene-photos .photo { position: absolute; inset: 0; border-radius: 0; }
   .scene-photos .late { opacity: 0; transition: opacity 1s; }
   .scene-photos .late.on { opacity: 1; }
+  /* The Fort's skyline stands above the greeting. Its dark ground goes on behind the search. */
+  .scene-photos .late img { height: calc(100% - 76px); mask-image: linear-gradient(to top, transparent, black 28px); }
   [data-theme="night"] .scene-photos img { filter: none; }
+  /* The sunset is bright behind the brand, and passes under it while scrolling. */
+  [data-theme="night"] .scene { --head: calc(48px + var(--moved, 0px)); --head-end: calc(104px + var(--moved, 0px)); }
   .scene-photos::before {
     content: "";
     position: absolute;
     z-index: 1;
     inset: 0;
     background:
-      linear-gradient(var(--scrim), transparent 72px),
+      linear-gradient(var(--scrim) var(--head, 0px), transparent var(--head-end, 72px)),
       linear-gradient(to top, var(--scrim) calc(var(--words) - 20px), transparent calc(var(--words) + 56px));
   }
   .scene-photos::after { content: ""; position: absolute; z-index: 1; inset: 0; background: var(--plate); opacity: var(--gone); }

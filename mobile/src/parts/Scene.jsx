@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Search } from "lucide-react";
 import { Photo } from "../ui";
+import { photoLabel } from "../data/photos";
 import { greeting } from "../data/when";
 import { useTheme } from "../theme";
 import { openSearch } from "../data/search";
 
-export const scenePhotos = [32, "night"];
+export const scenePhotos = [32, "evening", 90];
 /* The top photo. It is sticky with a negative top, so it shrinks into a strip
    with the brand, SOS and search while nothing below it jumps. */
 export default function Scene({ children }) {
@@ -18,6 +19,7 @@ export default function Scene({ children }) {
     const follow = () => {
       const gone = Math.min(1, main.scrollTop / room);
       box.style.setProperty("--gone", gone.toFixed(3));
+      box.style.setProperty("--moved", Math.round(gone * room) + "px");
       box.dataset.small = gone === 1;
     };
     const measure = () => {
@@ -40,7 +42,7 @@ export default function Scene({ children }) {
     <section ref={scene} className="scene">
       <div className="scene-photos">
         <Photo id={32} alt={night ? "" : "Galle Lighthouse above the fort walls"} ratio="auto" focus="88% 50%" eager quiet />
-        <Photo id="night" className={"late" + (night ? " on" : "")} alt={night ? "Galle Lighthouse lit at night" : ""} ratio="auto" focus="50% 46%" eager quiet />
+        <Photo id="evening" className={"late" + (night ? " on" : "")} alt={night ? photoLabel("evening") : ""} ratio="auto" eager quiet />
       </div>
       <div className="scene-words">
         <h1>Good <em>{greeting()}</em></h1>

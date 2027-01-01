@@ -140,10 +140,15 @@
     "focus": "80% 50%"
   },
   {
-    "file": "night",
+    "file": "evening",
     "name": "Night photo on Explore",
-    "title": "Galle Lighthouse at night",
-    "unconfirmed": "Source and licence not confirmed",
-    "alt": "Galle Lighthouse lit at night"
+    "title": "Evening galle fort",
+    "author": "Gishan Dilruwan",
+    "source": "https://commons.wikimedia.org/wiki/File:Evening_galle_fort.jpg",
+    "licence": "CC BY-SA 4.0",
+    "licenceLink": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "changes": "cropped and resized",
+    "alt": "Evening sky over the Galle Fort ramparts, with a palm tree",
+    "focus": "42% 100%"
   }
 ]
