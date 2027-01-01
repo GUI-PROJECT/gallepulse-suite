@@ -8,7 +8,7 @@
     "dev:phone": "node scripts/phone.mjs",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "test": "node --test tests/"
+    "test": "node --test \"tests/*.test.mjs\""
   },
   "dependencies": {
     "@capacitor/app": "^9.0.3",

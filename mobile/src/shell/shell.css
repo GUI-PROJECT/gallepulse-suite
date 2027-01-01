@@ -42,6 +42,7 @@
     color: var(--on-sos);
     font: 700 1rem/1.2 var(--font-head);
   }
+  .sos-button.away { visibility: hidden; }
   main {
     flex: 1;
     min-height: 0;

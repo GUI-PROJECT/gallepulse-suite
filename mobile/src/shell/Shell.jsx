@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { ArrowLeft, CalendarDays, Compass, Map, Menu, Siren, Ticket } from "lucide-react";
-import { currentKey, currentPath, goBack, keepScroll, open, scrollOf, selectTab, useNav } from "./nav";
+import { CalendarDays, Compass, Map, Menu, Ticket } from "lucide-react";
+import { currentKey, currentPath, keepScroll, scrollOf, selectTab, useNav } from "./nav";
 import { useKeyboard } from "./keyboard";
 import ErrorBoundary from "./ErrorBoundary";
-import Logo from "./Logo";
+import Top from "./Top";
 
 const bar = [
   ["explore", "Explore", Compass],
@@ -35,7 +35,6 @@ export default function Shell({ screens }) {
   const typing = useKeyboard((s) => s.shown);
   const path = currentPath(state);
   const key = currentKey(state);
-  const inside = state.stacks[state.tab].length > 1;
   const Screen = screens[path] ?? screens["/"];
   const first = useRef(true);
   useEffect(() => {
@@ -45,23 +44,7 @@ export default function Shell({ screens }) {
   }, [key]);
   return (
     <div className="shell">
-      <header className="top">
-        {inside ? (
-          <button type="button" className="top-back" onClick={goBack}>
-            <ArrowLeft size={22} aria-hidden="true" /> Back
-          </button>
-        ) : (
-          <span className="brand"><Logo /><span>GallePulse</span></span>
-        )}
-        <button
-          type="button"
-          className="sos-button"
-          aria-current={path === "/sos" ? "page" : undefined}
-          onClick={() => open("/sos")}
-        >
-          <Siren size={18} aria-hidden="true" /> SOS
-        </button>
-      </header>
+      <Top />
       <Page key={key} name={key} move={state.move}>
         <ErrorBoundary place={key}><Screen /></ErrorBoundary>
       </Page>

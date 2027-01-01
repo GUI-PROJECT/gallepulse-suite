@@ -30,6 +30,6 @@ startNav();
 startKeyboard();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <ErrorBoundary><Shell screens={screens} /></ErrorBoundary>
+    <ErrorBoundary whole><Shell screens={screens} /></ErrorBoundary>
   </StrictMode>,
 );
