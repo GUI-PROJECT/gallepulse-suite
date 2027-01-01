@@ -1,3 +1,4 @@
+import { isUpload, galleryIds } from "./src/photoRefs.js";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdirSync } from "node:fs";
 import { seed, project, applyAction } from "./councilRules.mjs";
@@ -10,13 +11,21 @@ export function councilServer() {
           ? ":memory:"
           : ".local/council.sqlite";
       mkdirSync(".local", { recursive: true });
-      const db = new DatabaseSync(path);
-      db.exec(
-        "CREATE TABLE IF NOT EXISTS catalogue (id INTEGER PRIMARY KEY CHECK(id=1), content TEXT NOT NULL)",
-      );
-      db.prepare("INSERT OR IGNORE INTO catalogue VALUES(1,?)").run(
-        JSON.stringify(seed()),
-      );
+      const recovery = process.env.GP_RECOVERY;
+      if (
+        recovery &&
+        !/^\.local\/backups\/(office|test)-[0-9]+\.sqlite$/.test(recovery)
+      )
+        throw Error("Invalid snapshot path.");
+      const db = new DatabaseSync(recovery || path, { readOnly: !!recovery });
+      if (!recovery) {
+        db.exec(
+          "CREATE TABLE IF NOT EXISTS catalogue (id INTEGER PRIMARY KEY CHECK(id=1), content TEXT NOT NULL)",
+        );
+        db.prepare("INSERT OR IGNORE INTO catalogue VALUES(1,?)").run(
+          JSON.stringify(seed()),
+        );
+      }
       const read = db.prepare("SELECT content FROM catalogue WHERE id=1");
       const write = db.prepare("UPDATE catalogue SET content=? WHERE id=1");
       const page = (name) =>
@@ -64,6 +73,27 @@ export function councilServer() {
         )
           return send(403, { error: "Local requests only." });
         const route = url.pathname.slice(5);
+        if (recovery) {
+          if (req.method !== "GET")
+            return send(403, { error: "Recovery preview is read-only." });
+          const id = route.slice(7);
+          if (route.startsWith("photos/") && isUpload(id)) {
+            const visible = JSON.parse(read.get().content).listings.some(
+              (p) =>
+                ["published", "suspended"].includes(p.status) &&
+                galleryIds(p).includes(id),
+            );
+            const row =
+              visible &&
+              db.prepare("SELECT body FROM pictures WHERE id=?").get(id);
+            if (!row) return send(404, { error: "Image unavailable." });
+            res.writeHead(200, {
+              "Content-Type": "image/webp",
+              "X-Content-Type-Options": "nosniff",
+            });
+            return res.end(row.body);
+          }
+        }
         if (req.method === "GET" && route === "stream") {
           res.writeHead(200, {
             "Content-Type": "text/event-stream",

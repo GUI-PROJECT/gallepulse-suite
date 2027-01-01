@@ -2,7 +2,7 @@ import { defaults, categories } from "./src/seeds.js";
 import { derive } from "./src/office.js";
 import { validGallery } from "./src/photoRefs.js";
 
-// Classroom simulator. Staff profiles are fictional, not authenticated accounts.
+// The Worker binds the actor to a staff session. Offline rehearsals simulate identities.
 export const seed = () => ({
   ...structuredClone(defaults),
   aliases: [],
@@ -37,6 +37,12 @@ function validate(d, stored) {
       "aliases",
       "originCoords",
     ].every((k) => Array.isArray(d[k])) ||
+    d.users.length !== 2 ||
+    !d.users.every(
+      (u, i) =>
+        u?.name === defaults.users[i].name &&
+        ["Administrator", "Editor"].includes(u.role),
+    ) ||
     d.users[0]?.role !== "Administrator" ||
     d.sea.length !== 3 ||
     !Number.isFinite(d.demoAnchorMs) ||

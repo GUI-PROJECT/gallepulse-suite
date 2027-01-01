@@ -7,6 +7,7 @@
     "dev": "node preview.mjs",
     "build": "npm --prefix ../gallepulse-web run build && npm --prefix ../gallepulse-admin run build && npm run assemble",
     "assemble": "node ../gallepulse-admin/bundle.mjs && node assemble.mjs",
+    "backup": "node backup.mjs",
     "backend": "npm run build && npm run serve:backend",
     "serve:backend": "vite preview --config backend.config.mjs",
     "test": "node tests/photoStore.mjs && node tests/server.mjs"

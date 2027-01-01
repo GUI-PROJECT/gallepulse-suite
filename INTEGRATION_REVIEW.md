@@ -1,5 +1,21 @@
 # GallePulse website and Council desktop review
 
+## Version 1.2 follow-up
+
+The website, Council UI and Worker are a coordinated release. Git pushes alone do not activate Cloudflare changes. Keep production keys out of Git. See [operations](README.md) and [assessment rehearsal](ASSESSMENT.md).
+
+| Area | Implementation and evidence |
+| --- | --- |
+| Map | Zoom, close, credit, link and pin targets are at least 44 CSS pixels. A separate map detail strip keeps labels off pins. Enter opens a group, Escape returns focus. Tests passed at widths 320, 360, 390, 768 and 1280. |
+| Location confidence | The local OSM reference extract matched the lighthouse, fort, Flag Rock, church, museum entrance, Jungle Beach, Rumassala, clock tower, post office and stadium anchors. Unawatuna uses a beach polygon point, and the port uses the port reference. All twelve coordinate URLs round-trip correctly. Lloyd Tower remains a named search. Confirm it with the lecturer before assigning a point. Sample venues remain approximate until verified. |
+| Graphics and contrast | Constrained hardware uses a lower pixel ratio. The motion tests covered approach, spiral, card entry, favourites, swipes, footer and both themes across 16 office views. Keyboard and fallback tests passed. The automated opaque-text sample found no errors on home, food, map, lighthouse detail, contact and dashboard in both themes. Check image overlays, screen readers, physical phone scrolling and actual GPU timing separately. |
+| Identity and images | Independent keys bind staff to a profile for 12 hours. A disposable Worker rejected an editor changing role, claiming a different identity or deleting uploads. A confirmed administrator deletion removed the test image. Referenced images are protected. Storage limits, usage feedback, live library refresh and request throttles are in place. |
+| Synchronization | Two independent visitor sessions received a local Worker publication in about 1.3 and 1.4 seconds in one test. Draft restart recovery, gallery navigation, privacy and reconnect passed. Browser visibility changes trigger reconciliation. Both clients reject incompatible snapshots and the deployment checks shared data. Production timing is unmeasured. |
+| Backups | A rehearsal snapshot at revision 7 with two photos reopened read-only. Content and image hashes matched. A full live rollback was neither performed nor required for this test. |
+| Submission | Participant findings, final Figma evidence, individual contribution records and lecturer confirmation remain outstanding. |
+
+## Earlier combined baseline
+
 **Verdict** Both clients are ready for the next integration milestone. Address the phone map controls before assessment. A working demo alone does not establish final rubric compliance.
 
 ## Scope and decisions
@@ -22,7 +38,7 @@ The lecturer's Galle Fort & Galle City App Project Plan takes priority. The revi
 - After deployment the installed Windows client and a 360 px Chrome session read the same hosted revision (9). Staff could see two library items. The visitor response excluded private records and anonymous library access returned 401. These hosted checks were read-only. No public listing was edited to measure propagation.
 - Mobile checks used browser emulation. Physical phones, continuous frame timing, subjective audio quality, full contrast and screen-reader coverage remain unverified. The tests sampled current interactions and animation paths. They do not establish that every frame or possible input combination works.
 
-## Recommended order
+## Original recommendations before the version 1.2 follow-up
 
 1. **Phone accessibility.** At 360 × 780 the map zoom controls measured 30 × 30 CSS pixels and pins 38 × 38. Increase hit areas to at least 44 × 44 per guideline page 6. Check crowded pins and attribution links, keyboard focus, zoom, 4.5 to 1 normal-text contrast and reduced motion. Test on a slower phone with WebGL enabled and disabled.
 2. **Data and pilot readiness.** Verify landmark pins and external destinations individually, especially Lloyd Tower and illustrative area records. Use fictional records only. Before real deployment replace the shared staff key and simulated roles with individual authorization, define backup and image deletion policies, test recovery and enforce upload and request limits. The library retains optimized images after removal from listings. Monitor snapshot size and enquiry limits. Add cross-repository schema checks for catalogue changes.

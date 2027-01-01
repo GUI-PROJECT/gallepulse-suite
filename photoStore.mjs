@@ -58,7 +58,16 @@ function webp(buffer) {
   }
   return frame;
 }
+const limit = 100 * 1024 * 1024;
+export function usage(sql) {
+  const [{ used, count }] = sql(
+    "SELECT coalesce(sum(length(body)),0) AS used,count(*) AS count FROM pictures",
+  );
+  return { used, count, limit };
+}
 export async function photosRequest({
+  admin = false,
+  changed = () => {},
   request,
   route,
   sql,
@@ -88,10 +97,44 @@ export async function photosRequest({
       Array.from(new Uint8Array(hash), (b) =>
         b.toString(16).padStart(2, "0"),
       ).join("");
-    sql("INSERT OR IGNORE INTO pictures(id,body) VALUES(?,?)", id, bytes);
+    if (!sql("SELECT 1 FROM pictures WHERE id=?", id).length) {
+      const { used, count } = usage(sql);
+      if (used + bytes.byteLength > limit || count >= 500)
+        return json(
+          {
+            error:
+              "Library full. Ask an administrator to remove unused uploads.",
+          },
+          413,
+        );
+      sql("INSERT INTO pictures(id,body) VALUES(?,?)", id, bytes);
+      changed();
+    }
     return json({ id });
   }
+  if (route === "photos/usage" && staff && request.method === "GET")
+    return json(usage(sql));
   const id = route.slice("photos/".length);
+  if (request.method === "DELETE" && isUpload(id)) {
+    if (!admin)
+      return json({ error: "Only administrators can delete uploads." }, 403);
+    const data = read();
+    if (
+      [...data.listings, ...data.proposals].some((p) =>
+        galleryIds(p).includes(id),
+      )
+    )
+      return json(
+        {
+          error:
+            "Still in use. Remove it from all saved listings and proposals first.",
+        },
+        409,
+      );
+    sql("DELETE FROM pictures WHERE id=?", id);
+    changed();
+    return json({ ok: true });
+  }
   if (
     request.method === "GET" &&
     isUpload(id) &&

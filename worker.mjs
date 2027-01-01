@@ -77,44 +77,97 @@ export class CouncilDemo extends DurableObject {
       server.send("ready");
       return new Response(null, { status: 101, webSocket: client });
     }
+    sql(
+      "CREATE TABLE IF NOT EXISTS staff_access(token TEXT PRIMARY KEY,actor INTEGER,expires INTEGER,version TEXT)",
+    );
+    const keys = [
+      this.env.ADMIN_KEY?.trim() || this.env.OFFICE_KEY?.trim(),
+      this.env.EDITOR_KEY?.trim(),
+    ];
+    const bytes = new TextEncoder();
+    async function version(index) {
+      return Array.from(
+        new Uint8Array(
+          await crypto.subtle.digest("SHA-256", bytes.encode(keys[index])),
+        ),
+      ).join(".");
+    }
+    const time = Date.now();
+    if (
+      request.method === "POST" &&
+      ["login", "alias", "enquiry", "photos"].includes(route)
+    ) {
+      const key =
+        route + ":" + (request.headers.get("CF-Connecting-IP") || "local");
+      sql(
+        "CREATE TABLE IF NOT EXISTS limits(id TEXT PRIMARY KEY,n INTEGER,untilMs INTEGER)",
+      );
+      sql("DELETE FROM limits WHERE untilMs<=?", time);
+      sql(
+        "INSERT INTO limits VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET n=n+1",
+        key,
+        time + 60000,
+      );
+      if (
+        sql("SELECT n FROM limits WHERE id=?", key)[0].n >
+        { login: 12, alias: 30, enquiry: 20, photos: 120 }[route]
+      )
+        return json(
+          { error: "Too many requests. Try again in one minute." },
+          429,
+        );
+    }
     if (route === "logout" && request.method === "POST") {
-      sql("DELETE FROM sessions WHERE token=?", staff);
+      sql("DELETE FROM staff_access WHERE token=?", staff);
       return json({ ok: true }, 200, {
         "Set-Cookie": cookie(staffCookie, "", 0),
       });
     }
     if (route === "login" && request.method === "POST") {
+      if (Number(request.headers.get("content-length")) > 256)
+        return json({ error: "Invalid key." }, 403);
       const supplied = (await request.text()).trim();
-      const expected = this.env.OFFICE_KEY?.trim();
-      const bytes = new TextEncoder();
-      if (
-        !expected ||
-        !/^[a-f0-9]{64}$/.test(supplied) ||
-        expected.length !== 64 ||
-        !crypto.subtle.timingSafeEqual(
-          bytes.encode(expected),
-          bytes.encode(supplied),
-        )
-      )
-        return json({ error: "Invalid office key." }, 403);
+      const valid = (key) =>
+        typeof key === "string" && /^[a-f0-9]{64}$/.test(key);
+      const actor = valid(supplied)
+        ? keys.findIndex(
+            (k) =>
+              valid(k) &&
+              crypto.subtle.timingSafeEqual(
+                bytes.encode(k),
+                bytes.encode(supplied),
+              ),
+          )
+        : -1;
+      if (actor < 0 || keys[0] === keys[1])
+        return json({ error: "Invalid staff key." }, 403);
       const session = crypto.randomUUID();
-      sql("DELETE FROM sessions WHERE expires<=?", Date.now());
+      const fingerprint = await version(actor);
+      sql("DELETE FROM staff_access WHERE expires<=? OR token=?", time, staff);
       sql(
-        "INSERT INTO sessions VALUES(?,?)",
+        "INSERT INTO staff_access VALUES(?,?,?,?)",
         session,
-        Date.now() + 86400000 * 30,
+        actor,
+        time + 43200000,
+        fingerprint,
       );
       return json({ ok: true }, 200, {
-        "Set-Cookie": cookie(staffCookie, session, 30 * 86400),
+        "Set-Cookie": cookie(staffCookie, session, 43200),
       });
     }
-    const signedIn =
-      !!staff &&
-      !!sql(
-        "SELECT 1 FROM sessions WHERE token=? AND expires>?",
+    const session =
+      staff &&
+      sql(
+        "SELECT actor,version FROM staff_access WHERE token=? AND expires>?",
         staff,
-        Date.now(),
-      ).length;
+        time,
+      )[0];
+    const signedIn = !!(
+      session &&
+      keys[session.actor] &&
+      session.version === (await version(session.actor))
+    );
+    const actor = signedIn ? session.actor : null;
     if ((view === "office" || route === "commit") && !signedIn)
       return json({ error: "Unlock the council office." }, 401);
     const read = () => {
@@ -128,13 +181,25 @@ export class CouncilDemo extends DurableObject {
         request,
         route,
         sql,
+        admin: signedIn && read().users[actor]?.role === "Administrator",
+        changed: () => {
+          for (const ws of this.ctx.getWebSockets()) {
+            try {
+              ws.send("library");
+            } catch {}
+          }
+        },
         staff: signedIn,
         read,
         json,
       });
     if (route === "state" && request.method === "GET") {
       const alias = request.headers.get("x-gp-alias");
-      return json(project(read(), view, owns(alias) ? alias : ""));
+      return json(
+        project(read(), view, owns(alias) ? alias : ""),
+        200,
+        view === "office" ? { "X-GP-Staff": String(actor) } : {},
+      );
     }
     if (
       request.method !== "POST" ||
@@ -187,6 +252,8 @@ export class CouncilDemo extends DurableObject {
         )
           return json({ error: "Demo capacity reached." }, 429);
       }
+      if (route === "commit" && String(body.staff) !== String(actor))
+        return json({ error: "Sign in with your own staff key." }, 403);
       if (route === "commit" && body.reset)
         return json({ error: "Reset is available in offline mode only." }, 403);
       const result = applyAction(
@@ -201,7 +268,10 @@ export class CouncilDemo extends DurableObject {
         const content = JSON.stringify(result.data);
         if (new TextEncoder().encode(content).length > 720000)
           return json(
-            { error: "Reset the sample catalogue to free space." },
+            {
+              error:
+                "Catalogue size limit reached. Ask the administrator to archive old records.",
+            },
             413,
           );
         this.db.exec("INSERT OR REPLACE INTO demo VALUES(1,?)", content);

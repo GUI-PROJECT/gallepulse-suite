@@ -13,20 +13,23 @@ const sql = (q, ...args) =>
       ...args.map((v) => (v instanceof ArrayBuffer ? new Uint8Array(v) : v)),
     );
 const listings = [];
-function call(staff, id, body) {
+function call(staff, id, body, remove = false) {
   const route = id ? "photos/" + id : "photos";
   const request = new Request(
     "https://example.com/api/" + route,
-    body
-      ? { method: "POST", headers: { "content-type": "image/webp" }, body }
-      : undefined,
+    remove
+      ? { method: "DELETE" }
+      : body
+        ? { method: "POST", headers: { "content-type": "image/webp" }, body }
+        : undefined,
   );
   return photosRequest({
     request,
     route,
     staff,
+    admin: staff,
     sql,
-    read: () => ({ listings }),
+    read: () => ({ listings, proposals: [] }),
     json: (v, status = 200) => Response.json(v, { status }),
   });
 }
@@ -67,6 +70,8 @@ try {
       ),
     );
     listings.push(p1);
+    assert.equal((await call(true, id, null, true)).status, 409);
+    assert.equal((await call(false, id, null, true)).status, 403);
     assert.equal((await call(false, id)).status, 404);
     p1.status = "published";
     assert.deepEqual(
