@@ -6,6 +6,9 @@ import { at, now, stamp } from "../../../src/office.js";
 const months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
 /* "2026-12-31" is 31 Dec. */
 export const shortDay = (text) => Number(text.slice(8, 10)) + " " + months[Number(text.slice(5, 7)) - 1];
+const weekdays = "Sun Mon Tue Wed Thu Fri Sat".split(" ");
+/* "2026-12-31" is Thu 31 Dec. */
+export const longDay = (text) => weekdays[new Date(text).getUTCDay()] + " " + shortDay(text);
 export const dayOf = (ms) => stamp(ms).slice(0, 10);
 const minuteOf = (ms) => toMinute(stamp(ms).slice(11));
 const pad = (n) => String(n).padStart(2, "0");

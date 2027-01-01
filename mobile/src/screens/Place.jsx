@@ -1,12 +1,14 @@
 import { useState } from "react";
 import {
-  BedDouble, Building2, Check, Clock3, Compass, DoorOpen, Eye, Heart, Hourglass, MapPin, Mail, OctagonX, Navigation, Salad, Soup, Sparkles, Tag, Utensils, WalletCards,
+  BedDouble, Building2, Check, Clock3, Compass, DoorOpen, Eye, Heart, Hourglass, MapPin, Mail, OctagonX, Navigation, Salad, Soup, Sparkles, Tag, Ticket, Utensils, WalletCards,
 } from "lucide-react";
 import { Button, EmptyState, LineRow, Message, SeaStatus, Skeleton } from "../ui";
 import { useData } from "../data/store";
 import { galleDay, galleTime, priceText, usePublic } from "../data/view";
 import { useLocation } from "../data/location";
 import { directionsTo, distanceText, metresTo, placeNote } from "../data/distance";
+import { canBook } from "../data/bookable";
+import { openBooking, useBooking } from "../data/booking";
 import { slotState, whyOff } from "../data/events";
 import { galleryOf } from "../data/gallery";
 import { seaFor, seaLevels } from "../data/sea";
@@ -84,9 +86,12 @@ function EventTimes({ place, sea, data }) {
 function Suspended({ sea }) {
   return <Message kind="warn" title="This event is suspended">{whyOff({ status: "suspended" }, sea)}</Message>;
 }
-function MainButton({ place, ask }) {
+function MainButton({ place, bookable, ask }) {
   const saved = useIsSaved(place.id);
   if (place.type === "hotels") return <Button className="wide" icon={Mail} onClick={ask}>Send an enquiry</Button>;
+  const pending = useBooking((s) => s.pending);
+  if (pending?.event.id === place.id) return <Button className="wide" icon={Hourglass} onClick={() => openBooking(place)}>Checking your booking</Button>;
+  if (bookable) return <Button className="wide" icon={Ticket} onClick={() => openBooking(place)}>Book</Button>;
   if (place.type === "events")
     return <Button className="wide" icon={saved ? Check : Heart} aria-pressed={saved} onClick={() => toggleSaved(place)}>{saved ? "Saved in My Trip" : "Save"}</Button>;
   return <Button className="wide" icon={Navigation} href={directionsTo(place)} target="_blank" rel="noopener noreferrer">Directions</Button>;
@@ -99,12 +104,13 @@ function Details({ place, data }) {
   const offer = activeOffers(data).find((o) => o.place === place.id);
   const reviews = data.reviews.filter((r) => r.place === place.id && r.status === "approved");
   const event = place.type === "events";
+  const bookable = event && canBook(place, sea, now(data));
   const away = status === "on" && !rough ? distanceText(metresTo(place, coords)) : "";
   const linked = event || place.type === "hotels";
   const tags = ["attractions", "beaches"].includes(place.type) ? partsOf(place) : [];
   return (
     <>
-      <Gallery place={place} photos={galleryOf(place)} heart={!event} low={place.type === "beaches"} />
+      <Gallery place={place} photos={galleryOf(place)} heart={!event || bookable} low={place.type === "beaches"} />
       <div className="grid gap-3">
         <p className="small muted">{[one[place.type], place.area].filter(Boolean).join(" · ")}</p>
         <h1 className="place-name">{place.name}</h1>
@@ -132,7 +138,7 @@ function Details({ place, data }) {
           <p className="red-line"><OctagonX size={20} aria-hidden="true" /><span>{sea.due ? "Update due, was: Do not swim" : "Do not swim"}</span></p>
         )}
         <Connection />
-        <MainButton place={place} ask={() => setSheet("enquiry")} />
+        <MainButton {...{ place, bookable }} ask={() => setSheet("enquiry")} />
       </div>
       {sheet === "far" && <AskLocation title="How far is it?" why="Your location lets us measure the distance to this place." close={() => setSheet(null)} />}
       {sheet === "enquiry" && (

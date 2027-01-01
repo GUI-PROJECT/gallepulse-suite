@@ -5,8 +5,8 @@ import { eventFilters, eventTimes, groupOf, groups, nextUp, whyOff } from "../da
 import { galleryOf } from "../data/gallery";
 import { photoLabel } from "../data/photos";
 import { useData } from "../data/store";
-import { galleDay, priceText, usePublic } from "../data/view";
-import { dayOf } from "../data/when";
+import { priceText, usePublic } from "../data/view";
+import { dayOf, longDay } from "../data/when";
 import { now } from "../../../src/office";
 import { openPlace } from "../shell/nav";
 import EventState from "../parts/EventState";
@@ -14,10 +14,9 @@ import { useHeld } from "../parts/useHeld";
 import Connection, { TryAgain } from "./Connection";
 
 const useFilter = create(() => ({ filter: "all" }));
-const weekday = (date) => "Sun Mon Tue Wed Thu Fri Sat".split(" ")[new Date(date).getUTCDay()];
 const dayWords = (slot, ms) => {
   const group = groupOf(slot.start, ms);
-  return ["Today", "Tomorrow"].includes(group) ? group : `${weekday(dayOf(slot.start))} ${galleDay(dayOf(slot.start))}`;
+  return ["Today", "Tomorrow"].includes(group) ? group : longDay(dayOf(slot.start));
 };
 const price = (event) => (event.price === "Free" || event.price === "0" ? "Free" : priceText(event));
 

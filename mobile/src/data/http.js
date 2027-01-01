@@ -61,8 +61,12 @@ function device(base, rejected) {
   registering = { base, work };
   return work;
 }
+/* Tells two registrations of this phone apart, without giving the token away. */
+export const deviceMark = async () => (await device(serverBase())).slice(0, 8);
 // Requests for this phone's own data. Only a 401 means the token was rejected.
-export async function privateRequest(path, options) {
+// With `sameDevice` a rejected token is an answer, never a reason to send it again as
+// a new device: the server would save a booking twice.
+export async function privateRequest(path, { sameDevice, ...options } = {}) {
   const base = serverBase();
   const used = await device(base);
   const send = async (bearer) => {
@@ -73,7 +77,7 @@ export async function privateRequest(path, options) {
   try {
     return await send(used);
   } catch (error) {
-    if (error.status !== 401 || base !== serverBase()) throw error;
+    if (sameDevice || error.status !== 401 || base !== serverBase()) throw error;
     // Another request may already have replaced this token.
     if (token !== used) return send(await device(base));
     // One new registration only. A second refusal is shown, not repeated.

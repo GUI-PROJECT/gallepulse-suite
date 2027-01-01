@@ -1,5 +1,6 @@
 import { App as NativeApp } from "@capacitor/app";
 import { Capacitor } from "@capacitor/core";
+import { openPending } from "./booking";
 import { openSaved, refresh, useData } from "./store";
 import { saveServer, serverBase, serverReady, usesSocket } from "./server";
 
@@ -86,6 +87,7 @@ function restart() {
 }
 export async function startData() {
   await openSaved();
+  openPending();
   started = true;
   document.addEventListener("visibilitychange", follow);
   // The network came back or changed, so the old line may be dead.
@@ -103,6 +105,7 @@ export async function changeServer(address) {
   follow();
   await saveServer(address);
   await openSaved();
+  openPending();
   started = true;
   restart();
 }

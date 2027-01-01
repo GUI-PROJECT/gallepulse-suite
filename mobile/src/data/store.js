@@ -13,6 +13,7 @@ const empty = {
   placesAt: 0,
   mine: null, // the last good /api/my answer
   mineAt: 0,
+  mineFailed: false, // the last /api/my got no good answer
   copy: null, // tickets an older registration owned
   problem: null, // null, "offline" or "server"
 };
@@ -37,12 +38,27 @@ async function loadPublic(mark) {
   set({ state, stateAt: at, placesAt, phase: "ready" });
   await writeJson(key("public"), { state, stateAt: at, placesAt });
 }
+// Tickets from a booking answer. An /api/my that was asked before them cannot list them.
+const issued = new Map();
+/* Puts a new ticket on the phone at once, before /api/my is loaded. */
+export async function keepTicket(ticket) {
+  const { mine, mineAt } = get();
+  const own = mine ?? { generation: 0, revision: 0, name: ticket.holder, alerts: [], enquiries: [], reviews: [], tickets: [] };
+  const next = { ...own, tickets: [{ eventStatus: "published", ...ticket }, ...own.tickets.filter((t) => t.id !== ticket.id)] };
+  issued.set(ticket.id, Date.now());
+  const at = mineAt || Date.now();
+  set({ mine: next, mineAt: at });
+  return writeJson(key("mine"), { mine: next, mineAt: at });
+}
 async function loadMine(mark) {
+  const asked = Date.now();
   const next = await privateRequest("my");
   if (!goodMine(next)) throw Object.assign(Error("Not a full answer"), { code: "server_error" });
   if (mark !== run || isOlder(next, run.mine)) return;
   const at = Date.now();
   const held = get();
+  const early = (held.mine?.tickets ?? []).filter((t) => issued.get(t.id) >= asked && !next.tickets.some((n) => n.id === t.id));
+  if (early.length) next.tickets = [...early, ...next.tickets];
   const { mine, copy } = joinMine(next, held.mine, held.copy, held.mineAt);
   run.mine = next;
   // The copy is written first, so a ticket is never in neither place.
@@ -71,10 +87,11 @@ export function refresh() {
   const job = (async () => {
     do {
       again = false;
-      const [shared] = await Promise.allSettled([loadPublic(mark), loadMine(mark)]);
+      const [shared, own] = await Promise.allSettled([loadPublic(mark), loadMine(mark)]);
       if (mark !== run) return;
       const failed = shared.status === "rejected";
       set({
+        mineFailed: own.status === "rejected",
         problem: !failed ? null : shared.reason.code === "network" ? "offline" : "server",
         ...(failed && !get().state && { phase: "failed" }),
       });

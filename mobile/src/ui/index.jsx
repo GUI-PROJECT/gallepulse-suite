@@ -44,9 +44,11 @@ export function PhotoCard({ photo, alt, kind, type, big, title, facts = [], stat
   );
 }
 
-export function PaperCard({ kicker, title, children, stub }) {
+/* `strip` is a low photo along the top edge. */
+export function PaperCard({ strip, kicker, title, children, stub }) {
   return (
     <article className="paper-card">
+      {strip}
       <div className="paper-main">
         {kicker && <p className="small muted">{kicker}</p>}
         <h3>{title}</h3>

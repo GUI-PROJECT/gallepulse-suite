@@ -30,7 +30,7 @@ function Page({ name, move, children }) {
   );
 }
 
-export default function Shell({ screens }) {
+export default function Shell({ screens, children }) {
   const state = useNav();
   const typing = useKeyboard((s) => s.shown);
   const path = currentPath(state);
@@ -61,6 +61,7 @@ export default function Shell({ screens }) {
           </button>
         ))}
       </nav>
+      {children}
     </div>
   );
 }

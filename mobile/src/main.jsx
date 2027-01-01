@@ -11,6 +11,8 @@ import Shell from "./shell/Shell";
 import { Skeleton } from "./ui";
 import Explore from "./screens/Explore";
 import Trip from "./screens/Trip";
+import Ticket from "./screens/Ticket";
+import BookingHost from "./parts/Booking";
 import Events from "./screens/Events";
 import MapTab from "./screens/Map";
 import { Credits, More } from "./screens/More";
@@ -23,6 +25,7 @@ const screens = {
   "/map": MapTab,
   "/events": Events,
   "/trip": Trip,
+  "/ticket": Ticket,
   "/more": More,
   "/credits": Credits,
   "/sos": Sos,
@@ -45,6 +48,6 @@ startData();
 hideSplash();
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <ErrorBoundary whole><Shell screens={screens} /></ErrorBoundary>
+    <ErrorBoundary whole><Shell screens={screens}><BookingHost /></Shell></ErrorBoundary>
   </StrictMode>,
 );

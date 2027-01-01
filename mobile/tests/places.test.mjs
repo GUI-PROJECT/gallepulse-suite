@@ -108,18 +108,21 @@ test("beach: the sea level is near the top, and Red stays above the button", asy
   fake.push();
   await page.locator(".action .red-line", { hasText: "Do not swim" }).waitFor();
 });
-test("events: places left, watching only, suspended, and never a booking button", async (t) => {
+test("events: Book only when it can be booked, watching only, suspended", async (t) => {
   const { fake, page } = await setup(t, "/place/walk");
   for (const text of ["29 Dec", "1 place left", "Ended", "30 minutes"]) await has(page, text);
-  assert.equal(await page.getByText(/book/i).count(), 0);
-  await button(page, "Save").click();
-  await button(page, "Saved in My Trip").waitFor();
+  await button(page, "Save Test walk").click();
+  await button(page, "Saved: Test walk").waitFor();
+  await page.getByRole("button", { name: "Book", exact: true }).waitFor();
   fake.state.listings.find((p) => p.id === "walk").status = "suspended";
   fake.push();
   await has(page, "This event is suspended");
   await has(page, "GallePulse has not given a reason.");
+  await button(page, "Saved in My Trip").waitFor();
+  assert.equal(await page.getByRole("button", { name: "Book", exact: true }).count(), 0);
   const jump = await setup(t, "/place/jump");
   await has(jump.page, "Watching only");
+  assert.equal(await jump.page.getByText(/book/i).count(), 0);
   assert.equal(await count(jump.page, /places? left/), 0);
 });
 test("hotel: class in words, and the enquiry is confirmed by the server first", async (t) => {

@@ -32,6 +32,9 @@
   --card-shadow: 0 1px 2px #0d3a4012, 0 5px 0 -1px #e4ded3, 0 12px 26px #0d3a4012;
   --lift-shadow: 0 -12px 40px #001a2630;
   --dock-shadow: 0 6px 24px #001a2638;
+  /* A QR code is the same in Day and Night. */
+  --qr-paper: #ffffff;
+  --qr-ink: #000000;
   --map-shadow: 0 1px 3px #001a2640, 0 3px 10px #001a2626;
   /* The map is mixed from the colours above, so it changes with them. */
   --map-sea: color-mix(in srgb, var(--panel) 34%, var(--surface));
